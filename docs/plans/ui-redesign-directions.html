@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TechTutor · 视觉方向提案</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: #0b0f14;
+    color: #e5e7eb;
+    font-family: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  ol, ul { padding: 0; }
+
+  .preview-chrome {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0b1220;
+    border-bottom: 1px solid #1e293b;
+  }
+  .preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    padding: 10px 20px;
+  }
+  .preview-label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .preview-label strong {
+    font-size: 14px;
+    color: #f8fafc;
+    letter-spacing: 0.02em;
+  }
+  .direction-tabs, .screen-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .direction-tabs { margin-left: auto; }
+  .dir-tab, .screen-tab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    transition: 140ms ease;
+  }
+  .dir-tab:hover, .screen-tab:hover { color: #e2e8f0; background: #162132; }
+  .dir-tab.active, .screen-tab.active { color: #0b1220; background: #e2e8f0; }
+  .direction-note {
+    padding: 8px 20px;
+    background: #0f172a;
+    color: #94a3b8;
+    font-size: 12px;
+    border-top: 1px solid #1e293b;
+    line-height: 1.6;
+  }
+  .screen-tabs {
+    padding: 10px 20px;
+    border-top: 1px solid #1e293b;
+    background: #0d1524;
+  }
+
+  #app {
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image: var(--bg-image);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+  }
+  #app[data-direction="modern"] {
+    --bg: #f5f7fa;
+    --bg-image: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #0f172a;
+    --text-soft: #334155;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --line-strong: #cbd5e1;
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --on-accent: #ffffff;
+    --success: #047857;
+    --success-soft: #ecfdf5;
+    --warning: #b45309;
+    --warning-soft: #fffbeb;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --display: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --sans: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.35);
+    --header-bg: rgba(255, 255, 255, 0.92);
+    --header-border: #e2e8f0;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+  }
+  #app[data-direction="dark"] {
+    --bg: #0b0f14;
+    --bg-image:
+      radial-gradient(60rem 36rem at 10% -10%, rgba(62, 207, 191, 0.12), transparent 62%),
+      radial-gradient(48rem 30rem at 100% 0%, rgba(99, 102, 241, 0.12), transparent 65%);
+    --surface: #141a22;
+    --surface-2: #0f141b;
+    --text: #e8ecf1;
+    --text-soft: #c3ccd8;
+    --muted: #8d99a8;
+    --line: #26303d;
+    --line-strong: #3a4757;
+    --accent: #3ecfbf;
+    --accent-strong: #28b3a4;
+    --accent-soft: rgba(62, 207, 191, 0.12);
+    --on-accent: #062522;
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, 0.12);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.12);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.12);
+    --display: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --sans: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --radius: 12px;
+    --radius-sm: 7px;
+    --shadow: 0 28px 70px -40px rgba(0, 0, 0, 0.75);
+    --header-bg: rgba(11, 15, 20, 0.88);
+    --header-border: #1f2935;
+    --code-bg: #080d12;
+    --code-text: #dbe4ee;
+  }
+  #app[data-direction="blueprint"] {
+    --bg: #f4f7fb;
+    --bg-image:
+      linear-gradient(rgba(29, 78, 216, 0.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(29, 78, 216, 0.10) 1px, transparent 1px);
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #0d2748;
+    --text-soft: #234162;
+    --muted: #5d738c;
+    --line: #c4d2e1;
+    --line-strong: #8fa7c0;
+    --accent: #1d4ed8;
+    --accent-strong: #163ea8;
+    --accent-soft: #e8f0ff;
+    --on-accent: #ffffff;
+    --success: #0f766e;
+    --success-soft: #e6f4f2;
+    --warning: #b45309;
+    --warning-soft: #fff4e0;
+    --danger: #b91c1c;
+    --danger-soft: #fdecec;
+    --display: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --sans: "Segoe UI", ui-sans-serif, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    --radius: 2px;
+    --radius-sm: 2px;
+    --shadow: none;
+    --header-bg: rgba(244, 247, 251, 0.92);
+    --header-border: #8fa7c0;
+    --code-bg: #0d2748;
+    --code-text: #e6efff;
+  }
+  #app[data-direction="blueprint"] {
+    background-size: 24px 24px;
+  }
+
+  .site-header {
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--header-border);
+    backdrop-filter: blur(10px);
+  }
+  #app[data-screen="narrow"] .site-header { display: none; }
+  #app[data-direction="blueprint"] .site-header { border-bottom: 3px double var(--line-strong); }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: min(1200px, calc(100% - 48px));
+    min-height: 68px;
+    margin-inline: auto;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .brand-mark.small { width: 28px; height: 28px; font-size: 12px; }
+  #app[data-direction="blueprint"] .brand-mark {
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1; }
+  .brand-text strong {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .brand-text span {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .header-nav { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+  .nav-link {
+    color: var(--text-soft);
+    font-size: 13px;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+  }
+  .nav-link.active { color: var(--accent-strong); border-color: var(--accent); }
+  .model-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-soft);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .model-status .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+  }
+  .header-right { display: flex; align-items: center; }
+
+  .screen { display: none; padding: 42px 0 80px; }
+  .screen.active { display: block; }
+  .wrap { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: var(--accent);
+  }
+  #app[data-direction="blueprint"] .eyebrow {
+    font-family: var(--mono);
+    color: var(--accent-strong);
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 56px;
+    align-items: end;
+    padding: 18px 0 46px;
+  }
+  .hero h1 {
+    margin: 16px 0 20px;
+    font-family: var(--display);
+    font-size: clamp(44px, 5.2vw, 66px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .hero h1 em { color: var(--accent); font-style: normal; }
+  .lede { max-width: 38em; color: var(--text-soft); font-size: 16px; line-height: 1.9; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 24px; color: var(--muted); font-size: 12px; }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+  .hero-meta span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .route-index { padding: 22px; }
+  .route-index ol { list-style: none; margin-top: 12px; }
+  .route-index li {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .route-index li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .route-index .num { font-family: var(--mono); color: var(--accent); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+  }
+  #app[data-direction="blueprint"] .card {
+    position: relative;
+    border-color: var(--line-strong);
+    border-top: 2px solid var(--line-strong);
+  }
+  #app[data-direction="blueprint"] .card::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -1px;
+    width: 11px;
+    height: 11px;
+    border-top: 2px solid var(--accent);
+    border-left: 2px solid var(--accent);
+  }
+  #app[data-direction="dark"] .card {
+    background: linear-gradient(180deg, #151b24, #131820);
+  }
+  .home-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .create-card { display: flex; flex-direction: column; gap: 14px; }
+  .create-card h2, .card h2, .page-head h1, .narrow-copy h2 { font-family: var(--display); }
+  .create-card h2 { margin-top: 2px; font-size: 26px; }
+  .field { margin-bottom: 12px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--accent-soft);
+    border-color: var(--accent);
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  .mono-area { min-height: 190px; font-family: var(--mono); font-size: 12px; line-height: 1.75; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition: 150ms ease;
+  }
+  .btn:hover { background: var(--accent-strong); }
+  .btn-outline { background: transparent; color: var(--text); border-color: var(--line-strong); }
+  .btn-outline:hover { border-color: var(--text-soft); background: var(--accent-soft); }
+  .btn-ghost { background: transparent; color: var(--accent); }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-sm { height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .fine-print { color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .badge-green { background: var(--success-soft); color: var(--success); }
+  .badge-clay { background: var(--warning-soft); color: var(--warning); }
+  .badge-red { background: var(--danger-soft); color: var(--danger); }
+  .badge-line { border-color: var(--line); color: var(--muted); background: transparent; }
+  .badge-ink { background: var(--text); color: var(--surface); }
+  .course-list-card { padding: 26px 28px; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .card-head h2 { font-size: 21px; }
+  .card-head .badge { margin-left: auto; }
+  .course-item {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .course-item:first-of-type { border-top: 1px solid var(--line); }
+  .course-item:last-child { border-bottom: 0; padding-bottom: 0; }
+  .course-index { padding-top: 2px; color: var(--accent); font-family: var(--mono); font-size: 16px; }
+  .course-main h3 { margin: 8px 0 6px; font-family: var(--display); font-size: 19px; }
+  .course-main p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .course-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+  .course-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .progress { height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+  .progress span { display: block; height: 100%; background: var(--accent); }
+
+  .page-head { margin-bottom: 26px; }
+  .page-head h1 { margin: 10px 0 14px; font-size: clamp(32px, 4vw, 46px); line-height: 1.14; letter-spacing: -0.025em; }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .focus {
+    max-width: 46em;
+    border-left: 2px solid var(--accent);
+    padding-left: 14px;
+    color: var(--text-soft);
+    font-size: 13.5px;
+    line-height: 1.85;
+  }
+  .learn-layout { display: grid; grid-template-columns: 245px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .unit-sidebar { padding: 20px; }
+  .unit-list { margin-top: 12px; }
+  .unit-item {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .unit-item:last-child { border-bottom: 0; }
+  .unit-item.active {
+    margin: 0 -10px;
+    padding: 12px 10px;
+    border-bottom: 0;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+  }
+  .unit-num { color: var(--accent); font-family: var(--mono); font-size: 11px; }
+  .unit-item strong { display: block; font-size: 13px; }
+  .unit-item small { display: block; margin-top: 2px; color: var(--muted); line-height: 1.5; }
+  .unit-state { color: var(--muted); font-size: 10px; white-space: nowrap; }
+  .sidebar-links { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--accent); font-size: 12px; }
+  .learn-main { display: flex; flex-direction: column; gap: 20px; }
+  .section-card { padding: 24px; }
+  .section-index {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  #app[data-direction="blueprint"] .section-index { border-color: var(--line-strong); }
+  .prose { color: var(--text-soft); font-size: 14px; line-height: 1.95; }
+  .prose p { margin: 0.85em 0; }
+  .prose h3 { margin: 0 0 10px; font-family: var(--display); font-size: 18px; color: var(--text); }
+  .prose h4 { margin: 18px 0 8px; font-size: 15px; color: var(--text); }
+  .prose pre {
+    margin: 16px 0;
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .prose table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 12px; }
+  .prose th, .prose td { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  .prose th { color: var(--muted); font-weight: 650; }
+  .question { margin-bottom: 14px; font-size: 14px; color: var(--text); }
+  .criteria { display: flex; flex-direction: column; }
+  .criterion {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .criterion:last-child { border-bottom: 0; padding-bottom: 0; }
+  .criterion strong { display: block; font-size: 13px; }
+  .criterion small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .plan-box {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-soft);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .entry-grid, .feedback-grid, .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .entry-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px; }
+  .entry-card h3 { font-family: var(--display); font-size: 19px; }
+  .entry-card p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.75; }
+  .info-list > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .info-list > div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .info-list .label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 650; }
+  .info-list p { color: var(--text-soft); font-size: 13px; line-height: 1.8; }
+  .info-list ol { margin: 6px 0 0; padding-left: 1.25em; color: var(--text-soft); font-size: 13px; line-height: 1.8; }
+  .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+  .alert {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-soft);
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .alert strong { display: block; margin-bottom: 2px; color: var(--text); }
+  .alert-success { border-left-color: var(--success); background: var(--success-soft); }
+  .alert-warning { border-left-color: var(--warning); background: var(--warning-soft); }
+  .alert-danger { border-left-color: var(--danger); background: var(--danger-soft); }
+  #app[data-direction="dark"] .alert { background: var(--surface-2); }
+
+  .narrow-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 390px) minmax(0, 320px);
+    gap: 56px;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 0;
+  }
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    padding: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 28px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .phone-header { display: flex; align-items: center; gap: 10px; padding: 8px 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .phone-header .badge { margin-left: auto; }
+  .phone-content { display: flex; flex-direction: column; gap: 14px; padding: 16px 6px 6px; }
+  .phone h2 { margin: 6px 0 8px; font-family: var(--display); font-size: 24px; }
+  .phone .eyebrow { font-size: 10px; }
+  .phone .focus { padding-left: 10px; font-size: 12px; }
+  .phone .card { padding: 16px; }
+  .phone .card-head { margin-bottom: 8px; }
+  .phone .card-head h3 { font-family: var(--display); font-size: 16px; }
+  .phone .prose, .phone p { font-size: 12px; }
+  .narrow-copy h2 { margin: 10px 0 12px; font-size: 28px; }
+  .narrow-copy p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.85; }
+
+  .component-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .specimen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .component-grid h2 { margin-bottom: 14px; font-family: var(--display); font-size: 20px; }
+  @media (max-width: 980px) {
+    .hero, .home-grid, .learn-layout, .feedback-grid, .form-grid, .component-grid, .narrow-stage {
+      grid-template-columns: 1fr;
+    }
+    .hero { gap: 28px; }
+    .course-item { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    .course-side { grid-column: 2; flex-direction: row; align-items: center; }
+    .header-nav { display: none; }
+    .narrow-stage { justify-items: center; }
+    .narrow-copy { max-width: 26rem; text-align: center; }
+  }
+  @media (max-width: 640px) {
+    .preview-bar { padding: 10px 14px; }
+    .direction-tabs { margin-left: 0; }
+    .wrap { width: calc(100% - 28px); }
+    .header-inner { width: calc(100% - 28px); }
+    .screen { padding-top: 28px; }
+    .hero h1 { font-size: 36px; }
+    .hero-meta { gap: 8px 14px; }
+    .field-row { grid-template-columns: 1fr; }
+    .course-item { grid-template-columns: 1fr; }
+    .course-index { padding-top: 0; }
+    .course-side { grid-column: auto; }
+    .model-status { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="preview-chrome">
+    <div class="preview-bar">
+      <div class="preview-label"><strong>TechTutor</strong><span>视觉方向提案 · 2026-12</span></div>
+      <div class="direction-tabs" aria-label="视觉方向">
+        <button type="button" class="dir-tab active" data-dir="modern" aria-pressed="true">A · 现代极简工作台</button>
+        <button type="button" class="dir-tab" data-dir="dark" aria-pressed="false">B · 深色专注</button>
+        <button type="button" class="dir-tab" data-dir="blueprint" aria-pressed="false">C · 技术蓝图 / 工程笔记</button>
+      </div>
+    </div>
+    <div class="direction-note" id="directionNote" aria-live="polite"></div>
+    <div class="screen-tabs" aria-label="代表页面">
+      <button type="button" class="screen-tab active" data-screen="home" aria-pressed="true">首页</button>
+      <button type="button" class="screen-tab" data-screen="learn" aria-pressed="false">学习页</button>
+      <button type="button" class="screen-tab" data-screen="feedback" aria-pressed="false">任务与反馈</button>
+      <button type="button" class="screen-tab" data-screen="form" aria-pressed="false">提示词与表单</button>
+      <button type="button" class="screen-tab" data-screen="narrow" aria-pressed="false">窄屏学习页</button>
+      <button type="button" class="screen-tab" data-screen="components" aria-pressed="false">组件样张</button>
+    </div>
+  </div>
+
+  <main id="app" data-direction="modern" data-screen="home">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-mark">T</span>
+          <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+        </div>
+        <nav class="header-nav" aria-label="示例导航">
+          <span class="nav-link">学习路线</span>
+          <span class="nav-link active">提示词</span>
+        </nav>
+        <div class="header-right">
+          <span class="model-status"><span class="dot"></span>模型已就绪 · deepseek-chat</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="screen active" data-screen="home">
+      <div class="wrap">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">AI 技术导师</p>
+            <h1>把技术学到<em>能判断</em>，<br />而不是只听完。</h1>
+            <p class="lede">输入想学的技术，TechTutor 会按问题、模型、机制、实现和边界生成一条学习路线。你可以边读边追问，也可以选择自检，把理解讲清楚。</p>
+            <div class="hero-meta"><span>五单元学习路线</span><span>随时追问</span><span>自检可选</span><span>可回看学习记录</span></div>
+          </div>
+          <aside class="route-index card">
+            <p class="eyebrow">一条完整的学习路线</p>
+            <ol>
+              <li><span class="num">01</span><span>问题：它解决什么问题</span></li>
+              <li><span class="num">02</span><span>模型：它是什么，不是什么</span></li>
+              <li><span class="num">03</span><span>机制：它怎么工作</span></li>
+              <li><span class="num">04</span><span>实现：会遇到什么难题</span></li>
+              <li><span class="num">05</span><span>边界：何时用、何时不用</span></li>
+            </ol>
+          </aside>
+        </div>
+        <div class="home-grid">
+          <div class="card create-card">
+            <p class="eyebrow">新建课程</p>
+            <h2>开始一门新课</h2>
+            <div class="field">
+              <label for="tech-name">技术名</label>
+              <input id="tech-name" value="Kafka" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="level">当前基础</label>
+                <select id="level"><option>知道一点</option></select>
+              </div>
+              <div class="field">
+                <label for="goal">学习目标</label>
+                <input id="goal" value="能判断何时使用" />
+              </div>
+            </div>
+            <button type="button" class="btn">生成学习路线</button>
+            <p class="fine-print">生成后会先看到五单元大纲，再开始学习。</p>
+          </div>
+          <div class="card course-list-card">
+            <div class="card-head">
+              <div><p class="eyebrow">我的学习路线</p><h2>两门进行中的课程</h2></div>
+              <span class="badge badge-line">全部课程</span>
+            </div>
+            <div class="course-item">
+              <div class="course-index">01</div>
+              <div class="course-main">
+                <div class="badge-row"><span class="badge badge-ink">Kafka</span><span class="badge badge-line">知道一点</span></div>
+                <h3>Kafka 入门：从消息积压到事件流</h3>
+                <p>帮助初学者判断 Kafka 解决什么问题、如何工作，以及什么时候不该用。</p>
+                <div class="course-meta"><span>当前：机制：分区与持久化</span><span>已完成 2/5</span></div>
+                <div class="progress"><span style="width: 40%"></span></div>
+              </div>
+              <div class="course-side"><span class="fine-print">更新于 12月19日</span><button type="button" class="btn btn-sm">继续学习</button></div>
+            </div>
+            <div class="course-item">
+              <div class="course-index">02</div>
+              <div class="course-main">
+                <div class="badge-row"><span class="badge badge-ink">C++ 多线程</span><span class="badge badge-line">完全不了解</span></div>
+                <h3>C++ 多线程入门：线程、同步与取舍</h3>
+                <p>理解并发基础，掌握标准库线程与同步工具的最小完整流程。</p>
+                <div class="course-meta"><span>当前：模型：线程、进程与核心术语</span><span>已完成 1/5</span></div>
+                <div class="progress"><span style="width: 20%"></span></div>
+              </div>
+              <div class="course-side"><span class="fine-print">更新于 12月18日</span><button type="button" class="btn btn-sm btn-outline">查看大纲</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="learn">
+      <div class="wrap">
+        <div class="learn-layout">
+          <aside class="unit-sidebar card">
+            <p class="eyebrow">学习路线</p>
+            <div class="unit-list">
+              <div class="unit-item"><span class="unit-num">01</span><div><strong>问题</strong><small>消息积压：旧同步调用为什么不够</small></div><span class="unit-state">完成</span></div>
+              <div class="unit-item"><span class="unit-num">02</span><div><strong>模型</strong><small>事件流与消息队列</small></div><span class="unit-state">完成</span></div>
+              <div class="unit-item active"><span class="unit-num">03</span><div><strong>机制</strong><small>分区日志、生产与消费进度</small></div><span class="unit-state">当前</span></div>
+              <div class="unit-item"><span class="unit-num">04</span><div><strong>实现</strong><small>并行、顺序和重平衡的取舍</small></div><span class="unit-state">未开始</span></div>
+              <div class="unit-item"><span class="unit-num">05</span><div><strong>边界</strong><small>什么时候需要 Kafka</small></div><span class="unit-state">未开始</span></div>
+            </div>
+            <div class="sidebar-links"><span>查看课程大纲</span><span>查看关键词表</span><span>导出 Markdown</span></div>
+          </aside>
+          <div class="learn-main">
+            <div class="page-head">
+              <p class="eyebrow">第 03 单元 · 机制</p>
+              <div class="head-row"><h1>机制：分区与持久化</h1><button type="button" class="btn btn-outline btn-sm">完成本单元</button></div>
+              <p class="focus">本单元重点：讲清生产者追加写入、消费者按进度读取、分区和副本如何组成最小工作流程。</p>
+            </div>
+            <div class="card section-card">
+              <div class="card-head"><span class="section-index">01</span><h2>讲解</h2><span class="badge badge-green">已保存</span></div>
+              <div class="prose">
+                <p>Kafka 把消息追加写入分区日志。生产者只负责写入，消费者按自己的消费进度读取；两边不再同步等待。</p>
+                <p>日志会保留消息，所以消费端要处理重复、分区内顺序和积压。副本则决定某个分区在故障时还能不能继续读写。</p>
+                <pre><code>producer → partition log → offset 17
+consumer group → read from offset 17</code></pre>
+              </div>
+            </div>
+            <div class="card section-card">
+              <div class="card-head"><span class="section-index">02</span><h2>自检</h2><span class="badge badge-clay">已尝试</span></div>
+              <p class="question">用自己的话解释：分区、副本和消费进度如何影响可用性与顺序？</p>
+              <div class="criteria">
+                <div class="criterion"><div><strong>说明分区内顺序与并行度的关系</strong><small>依据：答案提到了同一分区内保持顺序。</small></div><span class="badge badge-green">满足</span></div>
+                <div class="criterion"><div><strong>说明副本如何影响可用性</strong><small>依据：只提到副本会复制，未说明故障时的作用。</small></div><span class="badge badge-clay">部分满足</span></div>
+              </div>
+              <div class="plan-box"><strong>补强计划：</strong>先区分 leader/follower 的角色，再用一次 broker 故障说明可用性如何变化，最后重答。</div>
+            </div>
+            <div class="entry-grid">
+              <div class="card entry-card"><p class="eyebrow">实践 · Task</p><h3>设计文档任务</h3><p>把本单元的理解落到一份可评审的设计文档里。</p><button type="button" class="btn btn-outline btn-sm">进入设计文档任务</button></div>
+              <div class="card entry-card"><p class="eyebrow">对照 · Example</p><h3>示例学习</h3><p>任务首次提交后，对照完整示例学习推理和取舍。</p><button type="button" class="btn btn-outline btn-sm">进入示例学习</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="feedback">
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">设计文档任务 · 第 03 单元</p>
+          <h1>为高峰期积压设计分区与消费方案</h1>
+          <p class="focus">目标：在顺序、并行和恢复成本之间做取舍，形成可落地的方案。</p>
+        </div>
+        <div class="feedback-grid">
+          <div class="card section-card">
+            <div class="card-head"><h2>任务说明</h2><span class="badge badge-line">进行中</span></div>
+            <div class="info-list">
+              <div><span class="label">交付物</span><p>一份说明目标、方案比较、取舍和验证方式的设计文档。</p></div>
+              <div><span class="label">约束</span><p>不运行代码；至少比较一个替代方案。</p></div>
+              <div><span class="label">评分标准</span><ol><li>说明方案目标与边界</li><li>说明关键取舍及理由</li><li>说明验证方式</li></ol></div>
+            </div>
+          </div>
+          <div class="card section-card">
+            <div class="card-head"><h2>评审反馈</h2><span class="badge badge-clay">第 1 次提交</span></div>
+            <div class="criteria">
+              <div class="criterion"><div><strong>说明方案目标与边界</strong><small>依据：文档写清了目标，但没有说明不做的范围。</small><small>修改计划：补一段“不做什么”的边界说明。</small></div><span class="badge badge-clay">部分满足</span></div>
+              <div class="criterion"><div><strong>说明关键取舍及理由</strong><small>依据：比较了按订单 ID 分区与按时间分区的代价。</small></div><span class="badge badge-green">满足</span></div>
+              <div class="criterion"><div><strong>说明验证方式</strong><small>依据：提交未提到如何判断方案是否有效。</small></div><span class="badge badge-red">未满足</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card section-card" style="margin-top: 20px">
+          <div class="card-head"><h2>提交设计文档</h2><span class="badge badge-line">纯文本 · 最多 12000 字符</span></div>
+          <label for="task-doc">你的设计文档</label>
+          <textarea id="task-doc">目标是高峰期间不阻塞上游，并保证同一订单的消息按顺序处理。我选择按订单 ID 分区……</textarea>
+          <div class="action-row"><button type="button" class="btn">修改并重提</button><button type="button" class="btn btn-outline">返回本单元</button><span class="fine-print">AI 评审是反馈，不是客观验证。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="form">
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Prompt Control</p>
+          <h1>提示词控制</h1>
+          <p class="focus">查看和调整当前生效的 AI 系统提示词。修改保存在本机，只影响之后的新生成。</p>
+        </div>
+        <div class="form-grid">
+          <div class="card section-card">
+            <div class="card-head"><div><p class="eyebrow">example@1</p><h2>示例学习</h2></div><span class="badge badge-clay">已自定义</span></div>
+            <p class="fine-print">生效版本：1-custom-a1b2c3d4e5f6 · 历史版本：3</p>
+            <label for="prompt-content">system.md</label>
+            <textarea id="prompt-content" class="mono-area">你是一个技术导师的示例作者。根据任务公开字段和当前单元讲解，写一份可供对照的完整示例……</textarea>
+            <div class="action-row"><button type="button" class="btn">保存修改</button><button type="button" class="btn btn-outline">恢复默认</button></div>
+          </div>
+          <div class="card section-card">
+            <div class="card-head"><div><p class="eyebrow">Settings</p><h2>模型设置</h2></div><span class="badge badge-green">已配置</span></div>
+            <div class="field"><label for="api-url">API 地址</label><input id="api-url" value="https://api.deepseek.com" /></div>
+            <div class="field"><label for="model-id">模型 ID</label><input id="model-id" value="deepseek-chat" /></div>
+            <div class="field"><label for="api-key">API Key</label><input id="api-key" type="password" value="••••••••••••••" /></div>
+            <div class="action-row"><button type="button" class="btn">保存配置</button><button type="button" class="btn btn-outline">测试连接</button></div>
+          </div>
+        </div>
+        <div class="alert alert-warning"><strong>提示词修改前请知悉</strong>修改只影响之后的新生成；服务端仍会校验输出结构、评分标准、Markdown 安全规则和参考要点边界。</div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="narrow">
+      <div class="wrap">
+        <div class="narrow-stage">
+          <div class="phone">
+            <div class="phone-header"><span class="brand-mark small">T</span><strong>TechTutor</strong><span class="badge badge-green">已就绪</span></div>
+            <div class="phone-content">
+              <p class="eyebrow">第 03 单元 · 机制</p>
+              <h2>分区与持久化</h2>
+              <p class="focus">本单元重点：生产者追加写入、消费者按进度读取、分区和副本如何组成最小工作流程。</p>
+              <div class="card">
+                <div class="card-head"><h3>讲解</h3><span class="badge badge-green">已保存</span></div>
+                <div class="prose"><p>Kafka 把消息追加写入分区日志……</p></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3>自检</h3><span class="badge badge-clay">部分满足</span></div>
+                <p>用自己的话解释分区、副本和消费进度的关系。</p>
+                <div class="action-row"><button type="button" class="btn btn-sm">查看反馈</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="narrow-copy">
+            <p class="eyebrow">窄屏 · 390px</p>
+            <h2>学习页保持单列</h2>
+            <p>导航压缩、内容单列、面板堆叠；长文本、按钮和状态保持可读、可点按。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" data-screen="components">
+      <div class="wrap">
+        <div class="page-head">
+          <p class="eyebrow">Design System</p>
+          <h1>组件样张</h1>
+          <p class="focus">同一套令牌下的按钮、徽标、提示、表单、进度和 Markdown 阅读样式。</p>
+        </div>
+        <div class="component-grid">
+          <div class="card"><h2>按钮</h2><div class="specimen-row"><button type="button" class="btn">主按钮</button><button type="button" class="btn btn-outline">次按钮</button><button type="button" class="btn btn-ghost">文字按钮</button><button type="button" class="btn btn-sm">小按钮</button></div></div>
+          <div class="card"><h2>徽标</h2><div class="specimen-row"><span class="badge badge-green">满足</span><span class="badge badge-clay">部分满足</span><span class="badge badge-red">未满足</span><span class="badge badge-line">默认</span><span class="badge badge-ink">已保存</span></div></div>
+          <div class="card"><h2>提示</h2><div class="alert alert-success"><strong>成功</strong>提示词已保存。</div><div class="alert alert-warning"><strong>警告</strong>提示词设置读取异常。</div><div class="alert alert-danger"><strong>错误</strong>写入提示词设置失败。</div></div>
+          <div class="card"><h2>表单</h2><div class="field"><label for="demo-name">技术名</label><input id="demo-name" value="Kafka" /></div><div class="field"><label for="demo-level">当前基础</label><select id="demo-level"><option>知道一点</option></select></div><div class="field"><label for="demo-note">说明</label><textarea id="demo-note">输入内容……</textarea></div></div>
+          <div class="card"><h2>进度</h2><div class="progress"><span style="width: 60%"></span></div><p class="fine-print">已完成 3/5 个单元</p></div>
+          <div class="card"><h2>阅读</h2><div class="prose"><h3>分区日志</h3><p>消息按顺序追加写入分区，消费者按进度读取。</p><pre><code>offset: 17
+record: order-created</code></pre><table><tbody><tr><th>概念</th><th>作用</th></tr><tr><td>分区</td><td>并行与顺序</td></tr><tr><td>副本</td><td>故障恢复</td></tr></tbody></table></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const app = document.getElementById("app");
+      const note = document.getElementById("directionNote");
+      const meta = {
+        modern: "A · 现代极简工作台 —— 冷白背景、蓝色强调、紧凑的工具界面，强调效率和信息密度。",
+        dark: "B · 深色专注 —— 深石墨背景、低眩光阅读面、青绿强调色，适合长时间阅读和学习。",
+        blueprint: "C · 技术蓝图 / 工程笔记 —— 网格背景、墨蓝和钴蓝、等宽标签、方角和编号，强调技术路线感。",
+      };
+      const dirTabs = [...document.querySelectorAll(".dir-tab")];
+      const screenTabs = [...document.querySelectorAll(".screen-tab")];
+      const screens = [...document.querySelectorAll(".screen")];
+      const params = new URLSearchParams(window.location.search);
+      const requestedDirection = params.get("dir");
+      const requestedScreen = params.get("screen");
+      if (params.get("chrome") === "0") {
+        document.querySelector(".preview-chrome").style.display = "none";
+      }
+
+      function setDirection(direction) {
+        if (!meta[direction]) return;
+        app.dataset.direction = direction;
+        note.textContent = meta[direction];
+        dirTabs.forEach((tab) => {
+          const active = tab.dataset.dir === direction;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function setScreen(name) {
+        app.dataset.screen = name;
+        screens.forEach((screen) => {
+          screen.classList.toggle("active", screen.dataset.screen === name);
+        });
+        screenTabs.forEach((tab) => {
+          const active = tab.dataset.screen === name;
+          tab.classList.toggle("active", active);
+          tab.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      dirTabs.forEach((tab) => {
+        tab.addEventListener("click", () => setDirection(tab.dataset.dir));
+      });
+      screenTabs.forEach((tab) => {
+        tab.addEventListener("click", () => setScreen(tab.dataset.screen));
+      });
+
+      setDirection(
+        requestedDirection && meta[requestedDirection]
+          ? requestedDirection
+          : app.dataset.direction || "modern",
+      );
+      setScreen(
+        screenTabs.some((tab) => tab.dataset.screen === requestedScreen)
+          ? requestedScreen
+          : "home",
+      );
+    })();
+  </script>
+</body>
+</html>

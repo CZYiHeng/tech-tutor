@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "prompts": [
+    {
+      "id": "chat",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "bea3eddf7bc1ff7cec697c72b85653f67e66d05e472161172997052011760fc9"
+        }
+      ]
+    },
+    {
+      "id": "check.define",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "51d0ba2a12770870ec3a9f6473b44dbad2de998c0ffefcf1e033c4fe87343907"
+        }
+      ]
+    },
+    {
+      "id": "check.review",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "d239affc4b253afb6e60e036feaaa65d186bd3fbbb518a2943bbedb3fa59fa61"
+        }
+      ]
+    },
+    {
+      "id": "check.review",
+      "version": "2",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "fab6aa78c82759175fbf815cb8640cbc97f78ca188c036ceec4dc67fecb41875"
+        }
+      ]
+    },
+    {
+      "id": "example",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "79ca654d7568a7a4972d5ddd745c908d57bb427de9e5f4c0ce2f2cb8073a0503"
+        }
+      ]
+    },
+    {
+      "id": "explain",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "937708e809f2942d5451ce4c4b6e00ee99603419f9e6f1d176afe6d84636c868"
+        }
+      ]
+    },
+    {
+      "id": "focus.lesson",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "287ddd293133833d6db6a8d721d6fe579aa2596f717a2b2ee5c30922f4f283f2"
+        }
+      ]
+    },
+    {
+      "id": "glossary",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "07dfc2bb0cf19095d1d79a4ebd33482617db2b1ad796fc442eef6e5ce0048040"
+        }
+      ]
+    },
+    {
+      "id": "outline",
+      "version": "1",
+      "files": [
+        {
+          "path": "repair.md",
+          "sha256": "b7ea88e149c536f59e7bd8c29ae56df0f8bb03f6d5226cbd2f8e5e68e988cd2b"
+        },
+        {
+          "path": "system.md",
+          "sha256": "1c53835456798f9aae89358192409e8e9c1dbdf4d13d3d06254463278c8b3e37"
+        }
+      ]
+    },
+    {
+      "id": "task.define",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "c860576fd0d811cf91a5e0f711ddba7e2cc7f6b3a83d1b3bc2788e96ebf7c353"
+        }
+      ]
+    },
+    {
+      "id": "task.focus.lesson",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "0e6dfe847b47a5e8003efeade42407677fd33c3a7338f018a4eeca598b8ef972"
+        }
+      ]
+    },
+    {
+      "id": "task.review",
+      "version": "1",
+      "files": [
+        {
+          "path": "system.md",
+          "sha256": "682b94624ff056d7bed277b6c2d8af03ea40f206c9633e09262c6bb4d62eded5"
+        }
+      ]
+    }
+  ]
+}

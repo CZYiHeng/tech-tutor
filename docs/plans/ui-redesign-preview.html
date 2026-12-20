@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TechTutor · 纸本讲义 UI 提案</title>
+<style>
+  :root {
+    --paper: #f5f1e6;
+    --paper-deep: #ece4d3;
+    --sheet: #fffdf7;
+    --ink: #1e2a23;
+    --ink-soft: #3e4c43;
+    --muted: #6d756c;
+    --line: #d8d0bf;
+    --line-strong: #b8ae98;
+    --forest: #285a46;
+    --forest-deep: #1f4536;
+    --forest-soft: #e5ede6;
+    --clay: #b3562e;
+    --clay-deep: #8f3f1d;
+    --clay-soft: #f5e5d8;
+    --gold: #a9853f;
+    --danger: #b42318;
+    --danger-soft: #f8e5e2;
+    --display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia,
+      "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(60rem 32rem at 6% -10%, rgba(66, 110, 84, 0.10), transparent 62%),
+      radial-gradient(46rem 28rem at 100% 0%, rgba(179, 86, 46, 0.07), transparent 66%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+    background-attachment: fixed;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { display: block; }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    padding: 10px 22px;
+    background: #1d2a23;
+    color: #f2eddf;
+    border-bottom: 1px solid #0d1712;
+  }
+  .preview-label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: #c9d3ca;
+  }
+  .preview-label strong {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: #f2eddf;
+  }
+  .preview-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .preview-tabs button {
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: #b8c5ba;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    padding: 5px 10px;
+    transition: 140ms ease;
+  }
+  .preview-tabs button:hover { color: #f2eddf; background: rgba(255,255,255,0.07); }
+  .preview-tabs button.active {
+    color: #1d2a23;
+    background: #ede4d0;
+    border-color: #ede4d0;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .wrap { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+
+  .site-header {
+    position: sticky;
+    top: 47px;
+    z-index: 40;
+    background: rgba(245, 241, 230, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 68px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--forest);
+    background: var(--forest);
+    color: #f5f1e6;
+    border-radius: 2px;
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1; }
+  .brand-text strong {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .brand-text span {
+    margin-top: 4px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .header-right { display: flex; align-items: center; gap: 18px; }
+  .header-link {
+    font-size: 13px;
+    color: var(--ink-soft);
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent;
+  }
+  .header-link:hover { border-color: var(--line-strong); }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: rgba(255, 253, 247, 0.6);
+    font-size: 12px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--forest); }
+  .status .model { color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
+  .status .gear { color: var(--muted); }
+
+  .page-body { padding: 52px 0 84px; }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 26px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .back-link:hover { color: var(--ink); }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 1px;
+    background: var(--clay);
+  }
+  .display {
+    font-family: var(--display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.16;
+    margin: 0;
+  }
+  .muted { color: var(--muted); }
+  .lede { font-size: 16px; line-height: 1.9; color: var(--ink-soft); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: 140ms ease;
+    white-space: nowrap;
+  }
+  .btn svg { width: 15px; height: 15px; }
+  .btn-primary { background: var(--forest); color: #f7f3e9; border-color: var(--forest); }
+  .btn-primary:hover { background: var(--forest-deep); border-color: var(--forest-deep); }
+  .btn-outline { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+  .btn-outline:hover { border-color: var(--ink-soft); background: rgba(255, 253, 247, 0.6); }
+  .btn-sm { height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--forest);
+    border-bottom: 1px solid rgba(40, 90, 70, 0.3);
+    padding-bottom: 1px;
+  }
+  .text-link:hover { border-color: var(--forest); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+  }
+  .badge svg { width: 12px; height: 12px; }
+  .badge-green { background: var(--forest-soft); color: var(--forest-deep); }
+  .badge-clay { background: var(--clay-soft); color: var(--clay-deep); }
+  .badge-red { background: var(--danger-soft); color: var(--danger); }
+  .badge-line { border-color: var(--line); color: var(--muted); background: transparent; }
+  .badge-ink { background: var(--ink); color: #f5f1e6; }
+
+  .sheet {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--ink);
+    border-radius: 2px;
+  }
+  .sheet-pad { padding: 34px 38px; }
+  .rule { height: 1px; background: var(--line); border: 0; margin: 0; }
+  .rule-strong { height: 1px; background: var(--line-strong); border: 0; margin: 0; }
+
+  /* ---------- Home ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 64px;
+    align-items: end;
+    padding: 26px 0 52px;
+  }
+  .hero h1 {
+    margin: 20px 0 22px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(44px, 5.3vw, 66px);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--clay);
+    white-space: nowrap;
+  }
+  .hero .lede { max-width: 38em; }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: 26px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+  .hero-meta span::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--forest);
+  }
+  .route-index {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 18px;
+  }
+  .route-index .eyebrow { margin-bottom: 18px; }
+  .route-index ol { list-style: none; margin: 0; padding: 0; }
+  .route-index li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    align-items: baseline;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .route-index .num {
+    font-family: var(--display);
+    font-size: 15px;
+    color: var(--clay);
+    font-variant-numeric: tabular-nums;
+  }
+  .route-index .name { font-size: 14px; letter-spacing: 0.02em; }
+
+  .home-workspace {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 64px;
+    align-items: start;
+    padding-top: 46px;
+    border-top: 1px solid var(--line);
+  }
+  .form-panel .eyebrow { margin-bottom: 14px; }
+  .form-panel h2 { font-size: 27px; }
+  .form-panel > p { margin: 10px 0 24px; font-size: 13.5px; color: var(--muted); line-height: 1.8; }
+  .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 18px; }
+  .field label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+  .field label small { font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: var(--sheet);
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .field input, .field select { height: 43px; }
+  .field textarea { min-height: 84px; resize: vertical; line-height: 1.7; }
+  .field input::placeholder, .field textarea::placeholder { color: #979c92; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px rgba(40, 90, 70, 0.12);
+  }
+  .field .hint { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+  .form-panel .btn { width: 100%; margin-top: 4px; }
+  .form-foot {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .list-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  .list-head .eyebrow { margin-bottom: 12px; }
+  .list-head h2 { font-size: 29px; }
+  .list-head p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+  .list-count { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; white-space: nowrap; }
+
+  .course-entry {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 18px;
+    padding: 24px 0 22px;
+    border-top: 1px solid var(--line);
+    transition: background 140ms ease;
+  }
+  .course-entry:first-of-type { border-top-color: var(--line-strong); }
+  .course-entry:last-of-type { border-bottom: 1px solid var(--line); }
+  .course-entry:hover { background: rgba(255, 253, 247, 0.55); }
+  .course-index {
+    padding-top: 4px;
+    font-family: var(--display);
+    font-size: 20px;
+    color: var(--clay);
+    font-variant-numeric: tabular-nums;
+  }
+  .course-main { min-width: 0; }
+  .course-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+  .course-title { font-family: var(--display); font-size: 23px; font-weight: 600; line-height: 1.3; margin: 0; }
+  .course-line { margin: 7px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.7; }
+  .course-goal { margin: 9px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+  .course-progress { margin-top: 18px; max-width: 460px; }
+  .course-progress .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .course-progress .row span:first-child { display: inline-flex; align-items: center; gap: 5px; }
+  .bar { height: 4px; background: var(--paper-deep); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--forest); }
+  .course-actions { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 18px; }
+  .course-actions .date { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .course-actions .actions { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+  .icon-btn:hover { color: var(--danger); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* ---------- Learning / shared editorial sections ---------- */
+  .learning-layout {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 54px;
+    align-items: start;
+  }
+  .sidebar { position: sticky; top: 140px; }
+  .sidebar .course-name { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.3; margin: 10px 0 2px; }
+  .sidebar .course-tech { font-size: 12px; color: var(--muted); margin-bottom: 24px; }
+  .progress-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .progress-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .sidebar .bar { margin-bottom: 24px; }
+  .unit-nav { list-style: none; margin: 0; padding: 0; position: relative; }
+  .unit-nav::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 14px;
+    bottom: 14px;
+    width: 1px;
+    background: var(--line);
+  }
+  .unit-nav li { position: relative; }
+  .unit-nav a {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 11px;
+    padding: 9px 8px 9px 0;
+    border-left: 2px solid transparent;
+    transition: 140ms ease;
+  }
+  .unit-nav a:hover { background: rgba(255, 253, 247, 0.5); }
+  .unit-nav a.active {
+    border-left-color: var(--forest);
+    background: var(--forest-soft);
+    padding-left: 9px;
+  }
+  .unit-dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--paper);
+    font-family: var(--display);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .unit-nav a.active .unit-dot { background: var(--forest); border-color: var(--forest); color: #f5f1e6; }
+  .unit-kind { display: block; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+  .unit-title { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.45; }
+  .unit-status { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); }
+  .sidebar-links { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .sidebar-links a { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+  .sidebar-links a:hover { color: var(--forest); }
+  .sidebar-links svg { width: 13px; height: 13px; }
+
+  .unit-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .unit-head h1 { font-size: clamp(30px, 3.4vw, 42px); margin: 12px 0 0; }
+  .unit-focus {
+    margin: 14px 0 0;
+    max-width: 44em;
+    padding-left: 14px;
+    border-left: 2px solid var(--clay);
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+  .unit-focus strong { color: var(--ink); }
+
+  .reading-sheet { padding: 40px 44px 42px; margin-bottom: 26px; }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-bottom: 24px;
+  }
+  .section-head .eyebrow { margin-bottom: 9px; }
+  .section-head h2 { font-family: var(--display); font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .section-head p { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.7; max-width: 52em; }
+
+  .prose { max-width: 72ch; font-size: 15px; line-height: 1.95; color: var(--ink-soft); }
+  .prose > :first-child { margin-top: 0; }
+  .prose > :last-child { margin-bottom: 0; }
+  .prose h2, .prose h3 { font-family: var(--display); color: var(--ink); font-weight: 600; line-height: 1.35; }
+  .prose h2 { font-size: 22px; margin: 1.7em 0 0.55em; }
+  .prose h3 { font-size: 17px; margin: 1.5em 0 0.45em; }
+  .prose p { margin: 0.95em 0; }
+  .prose ul, .prose ol { margin: 0.9em 0; padding-left: 1.35em; }
+  .prose li { margin: 0.35em 0; }
+  .prose strong { color: var(--ink); font-weight: 650; }
+  .prose code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    padding: 1px 5px;
+    border-radius: 2px;
+    color: var(--ink);
+  }
+  .prose pre {
+    margin: 1.3em 0;
+    padding: 18px 20px;
+    background: #202c25;
+    color: #e8e2d3;
+    border-radius: 2px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .prose pre code { background: transparent; border: 0; padding: 0; color: inherit; }
+  .prose blockquote {
+    margin: 1.4em 0;
+    padding: 2px 0 2px 18px;
+    border-left: 2px solid var(--clay);
+    color: var(--ink-soft);
+  }
+  .prose table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 1.2em 0; }
+  .prose th, .prose td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+  .prose th { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .prose hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+
+  .note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* self check */
+  .question-block {
+    padding: 20px 22px;
+    background: var(--paper);
+    border-left: 2px solid var(--clay);
+    margin: 4px 0 22px;
+  }
+  .micro-label {
+    margin: 0 0 7px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .question-block .q { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.75; }
+  .question-block ol { margin: 10px 0 0; padding-left: 1.2em; font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .answer-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+    margin-top: 18px;
+  }
+  .answer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+
+  .feedback-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .answer-quote {
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    background: var(--paper);
+    border-left: 2px solid var(--line-strong);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+  .criteria { display: flex; flex-direction: column; gap: 0; margin: 20px 0; }
+  .criterion {
+    padding: 16px 0 16px 16px;
+    border-left: 2px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .criterion:first-child { border-top: 1px solid var(--line); }
+  .criterion.met { border-left-color: var(--forest); }
+  .criterion.partial { border-left-color: var(--clay); }
+  .criterion.missing { border-left-color: var(--danger); }
+  .criterion-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .criterion-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.55; }
+  .criterion p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+  .criterion p strong { color: var(--ink-soft); font-weight: 600; }
+  .overall-note {
+    margin: 18px 0 0;
+    padding: 16px 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+  .overall-note p { margin: 0; font-size: 13px; line-height: 1.8; }
+  .overall-note p + p { margin-top: 7px; }
+  .plan-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+  .plan-group { border-top: 2px solid var(--line); padding-top: 14px; }
+  .plan-group.clay { border-top-color: var(--clay); }
+  .plan-group.green { border-top-color: var(--forest); }
+  .plan-group h3 { margin: 0 0 4px; font-family: var(--display); font-size: 18px; font-weight: 600; }
+  .plan-group > p { margin: 0 0 12px; font-size: 11.5px; color: var(--muted); line-height: 1.65; }
+  .plan-card { padding: 14px 0; border-top: 1px solid var(--line); }
+  .plan-card .criterion-line { font-size: 11.5px; color: var(--muted); margin: 0 0 6px; line-height: 1.5; }
+  .plan-card p { margin: 0 0 10px; font-size: 13px; line-height: 1.75; color: var(--ink-soft); }
+
+  /* chat */
+  .thread { display: flex; flex-direction: column; gap: 22px; margin-bottom: 24px; }
+  .exchange { display: flex; flex-direction: column; gap: 12px; }
+  .question-bubble {
+    align-self: flex-end;
+    max-width: 78%;
+    padding: 10px 16px;
+    background: var(--forest);
+    color: #f7f3e9;
+    font-size: 13px;
+    line-height: 1.7;
+    border-radius: 2px;
+  }
+  .answer-block {
+    padding-left: 16px;
+    border-left: 2px solid var(--line-strong);
+    max-width: 92%;
+  }
+  .answer-block .who {
+    margin: 0 0 6px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .answer-block .prose { font-size: 13.5px; line-height: 1.85; }
+  .quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    border-radius: 2px;
+    padding: 6px 11px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .chip:hover { background: var(--sheet); border-color: var(--forest); color: var(--forest); }
+  .composer {
+    border: 1px solid var(--line-strong);
+    background: var(--sheet);
+    padding: 12px 14px 10px;
+  }
+  .composer textarea { width: 100%; border: 0; outline: 0; resize: vertical; background: transparent; min-height: 62px; line-height: 1.7; font-size: 13.5px; }
+  .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .composer-foot span { font-size: 11px; color: var(--muted); }
+
+  /* ---------- Outline ---------- */
+  .outline-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 22px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--line-strong);
+    margin-bottom: 34px;
+  }
+  .outline-head h1 { font-size: clamp(34px, 4vw, 50px); margin: 14px 0 12px; }
+  .outline-head .one-line { margin: 0; font-size: 16px; color: var(--ink-soft); line-height: 1.8; }
+  .outline-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 28px 0 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .outline-meta > div { padding: 16px 18px 18px; border-left: 1px solid var(--line); }
+  .outline-meta > div:first-child { border-left: 0; padding-left: 0; }
+  .outline-meta dt { margin: 0 0 8px; font-size: 10px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .outline-meta dd { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+  .outline-meta dd.strong { font-family: var(--display); font-size: 21px; color: var(--ink); }
+  .syllabus-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+  .syllabus-toolbar h2 { font-family: var(--display); font-size: 27px; margin: 0; }
+  .syllabus-toolbar p { margin: 5px 0 0; font-size: 12.5px; color: var(--muted); }
+  .unit-row {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 16px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+  }
+  .unit-row:last-of-type { border-bottom: 1px solid var(--line); }
+  .unit-row .big-num { font-family: var(--display); font-size: 24px; color: var(--clay); line-height: 1.2; padding-top: 2px; }
+  .unit-row .unit-tag { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 12px; }
+  .unit-row .field { margin-bottom: 14px; }
+  .unit-row .field:last-child { margin-bottom: 0; }
+  .outline-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; }
+  .outline-actions p { margin: 0; font-size: 12px; color: var(--muted); }
+
+  /* ---------- Focus ---------- */
+  .focus-wrap { width: min(840px, calc(100% - 48px)); margin-inline: auto; }
+  .focus-head { margin-bottom: 28px; }
+  .focus-head h1 { font-size: clamp(34px, 4.5vw, 52px); margin: 16px 0 14px; }
+  .focus-head .lede { max-width: 46em; font-size: 14px; }
+  .focus-context {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 22px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .focus-context .micro-label { padding-top: 3px; margin: 0; }
+  .focus-context h2 { margin: 0 0 8px; font-family: var(--display); font-size: 20px; font-weight: 600; }
+  .focus-context p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--ink-soft); }
+  .focus-sheet { padding: 40px 44px; margin-bottom: 26px; }
+  .focus-sheet .section-head { margin-bottom: 18px; }
+  .focus-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 30px; }
+
+  /* ---------- Settings ---------- */
+  .settings-wrap { width: min(780px, calc(100% - 48px)); margin-inline: auto; }
+  .settings-head { margin-bottom: 28px; }
+  .settings-head h1 { font-size: 38px; margin: 12px 0 10px; }
+  .settings-head p { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--muted); max-width: 48em; }
+  .settings-card { padding: 32px 36px; margin-bottom: 22px; }
+  .settings-card .section-head { padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+  .settings-card .field { margin-bottom: 22px; }
+  .settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px; }
+  .settings-danger {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 20px;
+    margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .settings-danger h3 { margin: 0 0 4px; font-family: var(--display); font-size: 17px; }
+  .settings-danger p { margin: 0; font-size: 11.5px; color: var(--muted); max-width: 34em; line-height: 1.7; }
+
+  .site-footer { border-top: 1px solid var(--line); margin-top: 30px; }
+  .site-footer .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 20px;
+    padding: 20px 0 26px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 1040px) {
+    .hero { grid-template-columns: 1fr; gap: 34px; align-items: start; }
+    .route-index { max-width: 420px; }
+    .home-workspace { grid-template-columns: 1fr; gap: 42px; }
+    .form-panel { max-width: 520px; }
+    .learning-layout { grid-template-columns: 1fr; gap: 30px; }
+    .sidebar { position: static; }
+    .unit-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px; }
+    .unit-nav::before { display: none; }
+    .sidebar-links { flex-direction: row; flex-wrap: wrap; gap: 18px; }
+    .outline-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .outline-meta > div:nth-child(3) { border-left: 0; padding-left: 0; }
+    .outline-meta > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+
+  @media (max-width: 720px) {
+    .wrap, .focus-wrap, .settings-wrap { width: calc(100% - 32px); }
+    .preview-bar { padding: 9px 14px; }
+    .preview-tabs { margin-left: 0; }
+    .site-header { top: 84px; }
+    .header-inner { min-height: 62px; }
+    .header-link { display: none; }
+    .status .model { display: none; }
+    .page-body { padding: 34px 0 56px; }
+    .hero { padding: 10px 0 34px; }
+    .hero h1 { font-size: 42px; }
+    .hero-meta { font-size: 11px; gap: 8px 14px; }
+    .course-entry { grid-template-columns: 30px minmax(0, 1fr); }
+    .course-actions { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; }
+    .reading-sheet, .focus-sheet { padding: 26px 20px; }
+    .plan-groups { grid-template-columns: 1fr; }
+    .outline-meta { grid-template-columns: 1fr; }
+    .outline-meta > div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); }
+    .outline-meta > div:first-child { border-top: 0; }
+    .unit-row { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+    .focus-context { grid-template-columns: 1fr; gap: 8px; }
+    .settings-card { padding: 24px 20px; }
+    .question-bubble { max-width: 92%; }
+    .answer-block { max-width: 100%; }
+    .outline-head h1 { font-size: 34px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="preview-bar">
+  <div class="preview-label"><strong>TechTutor</strong> UI 提案 · 纸本讲义</div>
+  <nav class="preview-tabs" aria-label="设计预览页面">
+    <button type="button" class="active" data-tab="home">首页</button>
+    <button type="button" data-tab="outline">大纲</button>
+    <button type="button" data-tab="learn">学习</button>
+    <button type="button" data-tab="check">自检反馈</button>
+    <button type="button" data-tab="focus">针对性微课</button>
+    <button type="button" data-tab="settings">模型设置</button>
+  </nav>
+</div>
+
+<!-- ======================= 首页 ======================= -->
+<main class="page active" id="page-home">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+        </span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings">
+          <span class="dot" aria-hidden="true"></span>
+          <span>模型已就绪</span>
+          <span class="model">deepseek-chat</span>
+          <span class="gear" aria-hidden="true">设置 →</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap page-body">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">TechTutor · 本地学习手册</p>
+        <h1>把技术学到<em>能判断</em>，<br />而不是只听完。</h1>
+        <p class="lede">输入想学的技术，TechTutor 会按问题、模型、机制、实现和边界生成一条学习路线。你可以边读边追问，也可以选择自检，把理解讲清楚。</p>
+        <div class="hero-meta">
+          <span>五单元学习路线</span>
+          <span>随时追问</span>
+          <span>自检可选</span>
+        </div>
+      </div>
+      <aside class="route-index" aria-label="五单元学习路线">
+        <p class="eyebrow">一条完整的学习路线</p>
+        <ol>
+          <li><span class="num">01</span><span class="name">问题</span></li>
+          <li><span class="num">02</span><span class="name">模型</span></li>
+          <li><span class="num">03</span><span class="name">机制</span></li>
+          <li><span class="num">04</span><span class="name">实现</span></li>
+          <li><span class="num">05</span><span class="name">边界</span></li>
+        </ol>
+      </aside>
+    </section>
+
+    <section class="home-workspace">
+      <div class="form-panel">
+        <p class="eyebrow">新学习路线</p>
+        <h2 class="display">开始一门新课</h2>
+        <p>说出想学的技术，TechTutor 会先生成一条五单元学习路线。</p>
+        <form>
+          <div class="field">
+            <label for="demo-tech">技术名</label>
+            <input id="demo-tech" placeholder="例如：Kafka、TLS、React Server Components" />
+          </div>
+          <div class="field">
+            <label for="demo-level">当前基础</label>
+            <select id="demo-level">
+              <option>完全不了解</option>
+              <option>知道一点</option>
+              <option>用过但不深</option>
+              <option>想深入原理</option>
+            </select>
+            <span class="hint">决定讲解从哪里开始，以及哪些基础可以跳过。</span>
+          </div>
+          <div class="field">
+            <label for="demo-goal">学习目标 <small>可选</small></label>
+            <textarea id="demo-goal" placeholder="例如：能判断项目里什么时候该用，以及主要风险是什么。"></textarea>
+          </div>
+          <button type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+            生成课程大纲
+          </button>
+        </form>
+        <div class="form-foot">大纲生成后会保存在本机，先确认，再开始学习。</div>
+      </div>
+
+      <div>
+        <div class="list-head">
+          <div>
+            <p class="eyebrow">你的学习路线</p>
+            <h2 class="display">我的学习路线</h2>
+            <p>继续上次的进度，或删除不再需要的课程。</p>
+          </div>
+          <span class="list-count">02 门课程</span>
+        </div>
+
+        <article class="course-entry">
+          <div class="course-index">01</div>
+          <div class="course-main">
+            <div class="course-tags">
+              <span class="badge badge-ink">Apache Kafka</span>
+              <span class="badge badge-line">知道一点</span>
+            </div>
+            <h3 class="course-title">Kafka 入门：从消息语义到分区</h3>
+            <p class="course-line">理解事件流平台的核心模型，以及它在真实系统里解决的取舍。</p>
+            <p class="course-goal">目标：能判断项目里什么时候该用，以及主要风险是什么。</p>
+            <div class="course-progress">
+              <div class="row">
+                <span>当前：机制：分区与持久化</span>
+                <span>已完成 2/5</span>
+              </div>
+              <div class="bar"><i style="width:40%"></i></div>
+            </div>
+          </div>
+          <div class="course-actions">
+            <span class="date">更新于 12月16日</span>
+            <div class="actions">
+              <button type="button" class="icon-btn" aria-label="删除课程">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
+                删除
+              </button>
+              <a class="btn btn-sm btn-primary" href="#page-learn">继续学习
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <article class="course-entry">
+          <div class="course-index">02</div>
+          <div class="course-main">
+            <div class="course-tags">
+              <span class="badge badge-ink">TLS</span>
+              <span class="badge badge-line">完全不了解</span>
+            </div>
+            <h3 class="course-title">TLS 与 HTTPS 基础</h3>
+            <p class="course-line">从握手、证书和信任链出发，理解加密连接如何建立。</p>
+            <div class="course-progress">
+              <div class="row">
+                <span>当前：问题：为什么需要 TLS</span>
+                <span>已完成 0/5</span>
+              </div>
+              <div class="bar"><i style="width:0%"></i></div>
+            </div>
+          </div>
+          <div class="course-actions">
+            <span class="date">更新于 12月15日</span>
+            <div class="actions">
+              <button type="button" class="icon-btn" aria-label="删除课程">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
+                删除
+              </button>
+              <a class="btn btn-sm btn-primary" href="#page-learn">继续学习
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<!-- ======================= 大纲 ======================= -->
+<main class="page" id="page-outline">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings"><span class="dot"></span><span>模型已就绪</span><span class="model">deepseek-chat</span><span class="gear">设置 →</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap page-body">
+    <a class="back-link" href="#page-home">← 返回课程列表</a>
+
+    <div class="outline-head">
+      <div>
+        <p class="eyebrow">课程大纲 · Syllabus</p>
+        <h1 class="display">Kafka 入门</h1>
+        <p class="one-line">从消息语义到分区、复制与消费取舍。</p>
+        <div class="course-tags" style="margin-top:14px">
+          <span class="badge badge-ink">Apache Kafka</span>
+          <span class="badge badge-line">知道一点</span>
+        </div>
+      </div>
+      <div class="badge badge-green" style="margin-top:6px">大纲已生成</div>
+    </div>
+
+    <dl class="outline-meta">
+      <div><dt>识别为</dt><dd>Apache Kafka（分布式事件流平台）</dd></div>
+      <div><dt>可信度（模型自评）</dt><dd class="strong">中</dd></div>
+      <div><dt>范围</dt><dd>消息语义、分区与持久化、复制机制，以及常见实现取舍。</dd></div>
+      <div><dt>前提假设</dt><dd>学习者了解消息队列的基本概念。</dd></div>
+    </dl>
+
+    <section style="margin-top:36px">
+      <div class="syllabus-toolbar">
+        <div>
+          <h2>五单元大纲</h2>
+          <p>可以调整每个单元的标题和重点；单元种类、数量和顺序固定。</p>
+        </div>
+        <span class="badge badge-green">已保存</span>
+      </div>
+
+      <div class="unit-row">
+        <div class="big-num">01</div>
+        <div>
+          <div class="unit-tag"><span class="badge badge-line">问题</span></div>
+          <div class="field">
+            <label for="u1-title">第 1 单元标题</label>
+            <input id="u1-title" value="问题：为什么需要事件流" />
+          </div>
+          <div class="field">
+            <label for="u1-focus">第 1 单元重点</label>
+            <textarea id="u1-focus">点对点消息与事件流的基本概念，以及它们分别解决了什么问题。</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="unit-row">
+        <div class="big-num">02</div>
+        <div>
+          <div class="unit-tag"><span class="badge badge-line">模型</span></div>
+          <div class="field">
+            <label for="u2-title">第 2 单元标题</label>
+            <input id="u2-title" value="模型：主题、分区与消费组" />
+          </div>
+          <div class="field">
+            <label for="u2-focus">第 2 单元重点</label>
+            <textarea id="u2-focus">生产者、broker、消费者和分区之间的关系，以及消费组的职责。</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="unit-row">
+        <div class="big-num">03</div>
+        <div>
+          <div class="unit-tag"><span class="badge badge-line">机制</span></div>
+          <div class="field">
+            <label for="u3-title">第 3 单元标题</label>
+            <input id="u3-title" value="机制：分区与持久化" />
+          </div>
+          <div class="field">
+            <label for="u3-focus">第 3 单元重点</label>
+            <textarea id="u3-focus">日志追加、偏移量与副本同步如何共同保证可恢复性。</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="outline-actions">
+        <p>顺序和类型固定；这里只修改单元标题和重点。开始学习前会先保存修改。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <button type="button" class="btn btn-outline">保存大纲</button>
+          <button type="button" class="btn btn-primary">开始学习 →</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<!-- ======================= 学习 ======================= -->
+<main class="page" id="page-learn">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings"><span class="dot"></span><span>模型已就绪</span><span class="model">deepseek-chat</span><span class="gear">设置 →</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap page-body">
+    <a class="back-link" href="#page-home">← 返回课程列表</a>
+
+    <div class="learning-layout">
+      <aside class="sidebar">
+        <p class="eyebrow">正在学习</p>
+        <div class="course-name">Kafka 入门</div>
+        <div class="course-tech">Apache Kafka</div>
+        <div class="progress-summary"><span>学习进度</span><span><strong>2</strong> / 5 已完成</span></div>
+        <div class="bar"><i style="width:40%"></i></div>
+
+        <ol class="unit-nav" aria-label="课程单元">
+          <li><a href="#">
+            <span class="unit-dot">01</span>
+            <span><span class="unit-kind">问题</span><span class="unit-title">为什么需要事件流</span><span class="unit-status">自检：已尝试（1 次）</span></span>
+          </a></li>
+          <li><a href="#">
+            <span class="unit-dot">02</span>
+            <span><span class="unit-kind">模型</span><span class="unit-title">主题、分区与消费组</span><span class="unit-status">自检：已跳过</span></span>
+          </a></li>
+          <li><a href="#" class="active" aria-current="page">
+            <span class="unit-dot">03</span>
+            <span><span class="unit-kind">机制</span><span class="unit-title">分区与持久化</span><span class="unit-status">自检：待回答</span></span>
+          </a></li>
+          <li><a href="#">
+            <span class="unit-dot">04</span>
+            <span><span class="unit-kind">实现</span><span class="unit-title">生产与消费的取舍</span><span class="unit-status">自检：未开始</span></span>
+          </a></li>
+          <li><a href="#">
+            <span class="unit-dot">05</span>
+            <span><span class="unit-kind">边界</span><span class="unit-title">什么时候不该用</span><span class="unit-status">自检：未开始</span></span>
+          </a></li>
+        </ol>
+
+        <div class="sidebar-links">
+          <a href="#page-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+            查看课程大纲
+          </a>
+          <a href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            导出 Markdown
+          </a>
+        </div>
+      </aside>
+
+      <div style="min-width:0">
+        <div class="unit-head">
+          <div>
+            <p class="eyebrow">第 03 单元 · 机制</p>
+            <h1 class="display">机制：分区与持久化</h1>
+            <p class="unit-focus"><strong>本单元重点：</strong>日志追加、偏移量与副本同步如何共同保证可恢复性。</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline">✓ 完成本单元</button>
+        </div>
+
+        <section class="sheet reading-sheet">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">讲解 · Explanation</p>
+              <h2>讲解</h2>
+              <p>讲解由 AI 生成，可能有误；关键结论请结合原文和实际验证核对。</p>
+            </div>
+            <span class="badge badge-green">已生成</span>
+          </div>
+          <div class="prose">
+            <h2>分区让并行成为可能</h2>
+            <p>Kafka 把每个主题拆成若干个<strong>分区</strong>。分区是有序的、只追加的日志；同一分区内的消息有固定的顺序，而不同分区之间没有全局顺序。理解这一点，后面的吞吐、消费并发和顺序保证都可以从它推出来。</p>
+            <h3>日志追加与偏移量</h3>
+            <p>生产者写入的每条消息都会追加到分区末尾，并获得一个单调递增的偏移量。消费者不删除消息，只记录自己读取到了哪里。于是，“消费”变成了一个可以重放、可以回退的读指针。</p>
+            <blockquote>分区给的是局部顺序，而不是全局顺序。需要全局顺序时，代价通常是牺牲并行度。</blockquote>
+            <h3>副本如何保证不丢</h3>
+            <p>每个分区有一个 leader 和若干 follower。leader 负责读写，follower 从 leader 拉取日志。只有当一条消息被足够多的副本确认后，它才算真正提交。</p>
+            <pre><code>leader:   0 1 2 3 4 5 6 7
+follower: 0 1 2 3 4
+                    ↑
+            已提交的偏移量</code></pre>
+            <p>这解释了 Kafka 的取舍：副本越多，容错越强，但写入要等待的确认也越多。延迟、吞吐和可靠性之间没有免费的午餐。</p>
+          </div>
+        </section>
+
+        <section class="sheet reading-sheet">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">追问 · Ask</p>
+              <h2>追问</h2>
+              <p>围绕当前单元继续问。AI 回答只针对当前讲解，不会自动切换到其他单元。</p>
+            </div>
+          </div>
+          <div class="thread">
+            <div class="exchange">
+              <div class="question-bubble">如果消费者宕机了，偏移量会丢吗？</div>
+              <div class="answer-block">
+                <p class="who">TechTutor</p>
+                <div class="prose">
+                  <p>取决于偏移量保存在哪里。旧版消费者把偏移量保存在 ZooKeeper，新版则保存在内部的 <code>__consumer_offsets</code> 主题里。无论哪种，偏移量都是与消息日志分开持久化的。</p>
+                  <p>所以，消费者进程宕机本身不会让已提交的偏移量消失；但如果还没提交就宕机，下次启动会重复消费最后一次提交之后的消息——这就是“至少一次”的来源。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="quick-row">
+            <button type="button" class="chip">举个例子</button>
+            <button type="button" class="chip">换个说法</button>
+            <button type="button" class="chip">讲深一点</button>
+            <button type="button" class="chip">我还没懂</button>
+            <button type="button" class="chip">检查一下</button>
+          </div>
+          <div class="composer">
+            <textarea aria-label="继续追问" placeholder="就当前单元继续追问…"></textarea>
+            <div class="composer-foot">
+              <span>回答只针对当前单元</span>
+              <button type="button" class="btn btn-sm btn-primary">发送 →</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<!-- ======================= 自检反馈 ======================= -->
+<main class="page" id="page-check">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings"><span class="dot"></span><span>模型已就绪</span><span class="model">deepseek-chat</span><span class="gear">设置 →</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap page-body">
+    <a class="back-link" href="#page-learn">← 返回课程列表</a>
+    <div style="max-width:840px;margin-inline:auto">
+      <p class="eyebrow">学习中的自检 · Check</p>
+      <h1 class="display" style="font-size:40px;margin:12px 0 10px">自检</h1>
+      <p class="lede" style="font-size:14px;margin:0 0 26px">可选自检：AI 会按评分标准给出有依据的反馈，但这不是客观验证。</p>
+
+      <section class="sheet reading-sheet">
+        <div class="section-head" style="margin-bottom:18px">
+          <div>
+            <p class="eyebrow">本次作答</p>
+            <h2>第 1 次尝试</h2>
+          </div>
+          <span class="badge badge-clay">部分达到</span>
+        </div>
+
+        <div class="answer-quote"><span class="micro-label" style="display:block">你的回答</span>分区是有序的日志，消费者按偏移量读取；副本用来防止数据丢失。</div>
+
+        <p class="note">AI 按评分标准给出的反馈，不是客观验证。</p>
+
+        <div class="criteria">
+          <div class="criterion partial">
+            <div class="criterion-top">
+              <p class="criterion-title">说明了分区的有序性与消费者偏移量</p>
+              <span class="badge badge-clay">部分满足</span>
+            </div>
+            <p><strong>依据：</strong>提到了分区是有序日志和消费者按偏移量读取。</p>
+            <p><strong>说明：</strong>没有说明不同分区之间没有全局顺序，这一点会影响你对顺序保证的理解。</p>
+          </div>
+          <div class="criterion met">
+            <div class="criterion-top">
+              <p class="criterion-title">说明了副本与持久化的作用</p>
+              <span class="badge badge-green">满足</span>
+            </div>
+            <p><strong>依据：</strong>明确指出副本用于防止数据丢失。</p>
+            <p><strong>说明：</strong>方向正确，可以继续追问已提交与未提交的区别。</p>
+          </div>
+          <div class="criterion missing">
+            <div class="criterion-top">
+              <p class="criterion-title">说明写入确认与延迟的取舍</p>
+              <span class="badge badge-red">未满足</span>
+            </div>
+            <p><strong>依据：</strong>回答中没有涉及确认机制及其代价。</p>
+            <p><strong>说明：</strong>这是理解 Kafka 可靠性与性能取舍的关键。</p>
+          </div>
+        </div>
+
+        <div class="overall-note">
+          <p><strong>总体反馈：</strong>你已经抓住了分区和偏移量这条主线，但对顺序边界和写入确认的代价还没有展开。</p>
+          <p><strong>下一步：</strong>先补齐“分区没有全局顺序”和“副本确认如何影响延迟”，再尝试用一句话解释至少一次语义。</p>
+        </div>
+      </section>
+
+      <section class="sheet reading-sheet">
+        <div class="section-head" style="margin-bottom:0">
+          <div>
+            <p class="eyebrow">接下来学什么</p>
+            <h2>针对性学习计划</h2>
+            <p>AI 根据本次作答生成：未满足的先补强，已达到的再延伸。</p>
+          </div>
+        </div>
+
+        <div class="plan-groups">
+          <div class="plan-group clay">
+            <h3>先补强</h3>
+            <p>针对未满足或部分满足的标准</p>
+            <div class="plan-card">
+              <p class="criterion-line">说明写入确认与延迟的取舍</p>
+              <p>对照 acks=all 与 acks=1 的区别，画出一条消息从生产者到被提交的路径，再说明它如何影响延迟和吞吐。</p>
+              <a class="text-link" href="#page-focus">补强学习 →</a>
+            </div>
+            <div class="plan-card">
+              <p class="criterion-line">说明了分区的有序性与消费者偏移量</p>
+              <p>回忆“分区内有序、分区之间无序”的含义，想一个需要全局顺序的实际场景，并说明你会怎样设计。</p>
+              <a class="text-link" href="#page-focus">补强学习 →</a>
+            </div>
+          </div>
+          <div class="plan-group green">
+            <h3>可以延伸</h3>
+            <p>在已满足的结论上继续推进</p>
+            <div class="plan-card">
+              <p class="criterion-line">说明了副本与持久化的作用</p>
+              <p>延伸思考：leader 故障时，follower 如何接管？ISR 和最小同步副本数在保护什么？</p>
+              <a class="text-link" href="#page-focus">延伸学习 →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">
+        <button type="button" class="btn btn-primary">再试一次</button>
+        <button type="button" class="btn btn-outline">完成本单元</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<!-- ======================= 针对性微课 ======================= -->
+<main class="page" id="page-focus">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings"><span class="dot"></span><span>模型已就绪</span><span class="model">deepseek-chat</span><span class="gear">设置 →</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="focus-wrap page-body">
+    <a class="back-link" href="#page-check">← 返回自检</a>
+
+    <div class="focus-head">
+      <p class="eyebrow">针对性微课 · Focus lesson</p>
+      <h1 class="display">针对性微课</h1>
+      <p class="lede">AI 根据你这次自检的标准、作答、评审反馈和当前单元讲解生成，可能会出错；它不是客观验证，小练习也不会自动评分。</p>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px">
+        <span class="badge badge-clay">补强学习</span>
+        <span class="muted" style="font-size:12px">Kafka 入门 · 机制：分区与持久化</span>
+      </div>
+    </div>
+
+    <div class="focus-context">
+      <p class="micro-label">本次聚焦</p>
+      <div>
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px">
+          <h2>说明写入确认与延迟的取舍</h2>
+          <span class="badge badge-red">未满足</span>
+        </div>
+        <p>对照 acks=all 与 acks=1 的区别，画出一条消息从生产者到被提交的路径，再说明它如何影响延迟和吞吐。</p>
+      </div>
+    </div>
+
+    <section class="sheet focus-sheet">
+      <div class="section-head" style="margin-bottom:16px">
+        <div>
+          <p class="eyebrow">阅读 · Lesson</p>
+          <h2>微课内容</h2>
+        </div>
+        <span class="badge badge-green">已保存</span>
+      </div>
+      <div class="prose">
+        <h2>学习目标</h2>
+        <p>能用自己的话说清 acks 参数在等谁、等多久，以及这个等待如何换来可靠性、又付出什么代价。</p>
+        <h2>核心讲解</h2>
+        <p>生产者发出消息后，broker 会把它写入分区日志。问题在于：什么时候可以告诉生产者“写成功了”？<code>acks</code> 回答的就是这个问题。</p>
+        <p><strong>acks=1</strong>：leader 写进自己的日志就返回。快，但如果 leader 在副本同步前宕机，这条消息可能丢失。</p>
+        <p><strong>acks=all</strong>：leader 要等所有同步副本确认后才返回。更可靠，但每多等一个副本，就多一分延迟。</p>
+        <h2>例子</h2>
+        <p>假设一个分区有三个副本，acks=all、min.insync.replicas=2。如果你关闭其中一个 follower，写入仍然可以成功；关闭两个，写入就会被拒绝。这个例子说明：确认数并不是越多越好，它同时决定了可用性的边界。</p>
+        <h2>小练习</h2>
+        <p>如果业务能接受极少数消息丢失，但延迟预算很紧，你会选 acks=1 还是 acks=all？请写出你的选择，以及一个你可能忽略的风险。</p>
+      </div>
+    </section>
+
+    <div class="focus-foot">
+      <a class="btn btn-outline" href="#page-check">回到自检，再试一次</a>
+      <span class="note">小练习不会提交或自动评分</span>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<!-- ======================= 模型设置 ======================= -->
+<main class="page" id="page-settings">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#page-home">
+        <span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+        <span class="brand-text"><strong>TechTutor</strong><span>AI 技术导师</span></span>
+      </a>
+      <div class="header-right">
+        <a class="header-link" href="#page-home">学习路线</a>
+        <a class="status" href="#page-settings"><span class="dot"></span><span>模型已就绪</span><span class="model">deepseek-chat</span><span class="gear">设置 →</span></a>
+      </div>
+    </div>
+  </header>
+
+  <div class="settings-wrap page-body">
+    <a class="back-link" href="#page-home">← 返回课程列表</a>
+    <div class="settings-head">
+      <p class="eyebrow">模型设置 · Settings</p>
+      <h1 class="display">模型设置</h1>
+      <p>配置 OpenAI 兼容接口。界面配置优先于 .env，保存后立即对新的生成生效；API Key 保存后不会回显。</p>
+    </div>
+
+    <section class="sheet settings-card">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">模型接口</p>
+          <h2>连接配置</h2>
+          <p>支持任何 OpenAI 兼容接口。保存后立即对新的生成生效，已经开始的生成继续使用原配置。</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <span class="badge badge-green">已配置</span>
+          <span class="badge badge-line">来源：界面配置</span>
+          <span class="badge badge-line">API Key 已保存</span>
+        </div>
+      </div>
+
+      <form>
+        <div class="field">
+          <label for="set-url">API 地址</label>
+          <input id="set-url" value="https://api.deepseek.com" />
+          <span class="hint">填写接口根地址，不要包含 /chat/completions。例如：DeepSeek https://api.deepseek.com；OpenAI https://api.openai.com/v1；Ollama http://localhost:11434/v1。</span>
+        </div>
+        <div class="field">
+          <label for="set-model">模型 ID</label>
+          <input id="set-model" value="deepseek-chat" />
+        </div>
+        <div class="field">
+          <label for="set-key">API Key</label>
+          <input id="set-key" type="password" placeholder="已保存（留空保持不变）" />
+          <span class="hint">已保存 API Key；留空保持不变。</span>
+          <label style="margin-top:2px;font-weight:400;letter-spacing:0;font-size:12px;gap:6px;justify-content:flex-start">
+            <input type="checkbox" style="width:14px;height:14px;padding:0" /> 清除已保存的 API Key
+          </label>
+        </div>
+
+        <div class="settings-actions">
+          <button type="button" class="btn btn-primary">保存配置</button>
+          <button type="button" class="btn btn-outline">测试连接</button>
+        </div>
+        <p class="hint" style="font-size:11.5px;color:var(--muted);margin:12px 0 0">使用已保存的配置发送一次最小请求，可能产生少量模型调用费用。</p>
+      </form>
+
+      <div class="settings-danger">
+        <div>
+          <h3>移除界面配置</h3>
+          <p>移除后回退到 .env；如果 .env 也未配置，模型将变为未配置。此操作不会修改 .env。</p>
+        </div>
+        <button type="button" class="icon-btn" style="color:var(--danger)">移除界面配置</button>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap"><span>本地运行 · 课程与模型配置保存在你的机器上</span><span>AI 生成内容可能有误，请核对关键结论。</span></div>
+  </footer>
+</main>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll(".preview-tabs button"));
+  const pages = Array.from(document.querySelectorAll(".page"));
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const id = tab.dataset.tab;
+      tabs.forEach((item) => item.classList.toggle("active", item === tab));
+      pages.forEach((page) => page.classList.toggle("active", page.id === "page-" + id));
+      window.scrollTo({ top: 0 });
+    });
+  });
+  document.querySelectorAll('a[href^="#page-"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const id = link.getAttribute("href").slice(1);
+      const idToTab = {
+        "page-home": "home",
+        "page-outline": "outline",
+        "page-learn": "learn",
+        "page-check": "check",
+        "page-focus": "focus",
+        "page-settings": "settings"
+      };
+      const tab = tabs.find((item) => item.dataset.tab === idToTab[id]);
+      if (tab) {
+        event.preventDefault();
+        tab.click();
+      }
+    });
+  });
+</script>
+</body>
+</html>

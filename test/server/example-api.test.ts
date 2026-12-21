@@ -28,6 +28,7 @@ import { makeTestModelSettings } from "./test-model-settings.js";
 import { unusedCheckService } from "./unused-check-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-example-api-0001";
 const TASK_ID = "task-example-api-0001";
@@ -122,6 +123,7 @@ function makeApp(tutorAI: FakeTutorAI): ReturnType<typeof createApp> {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

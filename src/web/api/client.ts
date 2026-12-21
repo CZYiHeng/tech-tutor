@@ -25,6 +25,10 @@ import {
   taskSkipResponseSchema,
   taskSpecResponseSchema,
   courseStateUpdateInputSchema,
+  createJobPlanInputSchema,
+  jobPlanListResponseSchema,
+  jobPlanResponseSchema,
+  jobProblemCourseResponseSchema,
   type Course,
   type CheckAttemptInput,
   type CheckAttemptResponse,
@@ -33,9 +37,13 @@ import {
   type CourseDetailResponse,
   type CourseListResponse,
   type CourseStateUpdateInput,
+  type CreateJobPlanInput,
   type CreateCourseInput,
   type GlossaryResponse,
   type HealthResponse,
+  type JobPlan,
+  type JobPlanListResponse,
+  type JobProblemCourseResponse,
   type ModelConnectionTestResponse,
   type ModelSettingsUpdate,
   type ModelSettingsView,
@@ -433,6 +441,61 @@ export async function generateGlossary(
 export async function deleteCourse(id: string): Promise<void> {
   const response = await fetchOrNetworkError(
     `/api/courses/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) {
+    throw await apiErrorFromResponse(response);
+  }
+}
+
+export async function fetchJobPlans(
+  signal?: AbortSignal,
+): Promise<JobPlanListResponse> {
+  return requestJson("/api/job-plans", { signal }, jobPlanListResponseSchema);
+}
+
+export async function fetchJobPlan(
+  id: string,
+  signal?: AbortSignal,
+): Promise<JobPlan> {
+  const response = await requestJson(
+    `/api/job-plans/${encodeURIComponent(id)}`,
+    { signal },
+    jobPlanResponseSchema,
+  );
+  return response.plan;
+}
+
+export async function createJobPlan(
+  input: CreateJobPlanInput,
+): Promise<JobPlan> {
+  const body = createJobPlanInputSchema.parse(input);
+  const response = await requestJson(
+    "/api/job-plans",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    jobPlanResponseSchema,
+  );
+  return response.plan;
+}
+
+export async function createJobProblemCourse(
+  planId: string,
+  problemId: string,
+): Promise<JobProblemCourseResponse> {
+  return requestJson(
+    `/api/job-plans/${encodeURIComponent(planId)}/problems/${encodeURIComponent(problemId)}/course`,
+    { method: "POST" },
+    jobProblemCourseResponseSchema,
+  );
+}
+
+export async function deleteJobPlan(id: string): Promise<void> {
+  const response = await fetchOrNetworkError(
+    `/api/job-plans/${encodeURIComponent(id)}`,
     { method: "DELETE" },
   );
   if (!response.ok) {

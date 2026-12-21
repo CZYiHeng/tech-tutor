@@ -22,6 +22,7 @@ import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
 import { FakeModelRunner } from "./fake-model-runner.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const API_KEY = "super-secret-key";
 const tempDirs: string[] = [];
@@ -88,6 +89,7 @@ async function makeTestApp(options: {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
   return { app, store };

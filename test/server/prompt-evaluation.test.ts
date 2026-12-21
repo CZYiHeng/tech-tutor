@@ -16,6 +16,7 @@ import {
   explainUseCase,
   focusLessonUseCase,
   glossaryUseCase,
+  jobAnalyzeUseCase,
   outlineUseCase,
   taskDefineUseCase,
   taskFocusLessonUseCase,
@@ -26,6 +27,7 @@ import {
 import {
   reviewRequestSchema,
   type GenerationMeta,
+  type JobAnalysisDraft,
   type RubricReviewer,
 } from "../../src/shared/index.js";
 import {
@@ -185,6 +187,28 @@ const FAKE_GLOSSARY = {
   ],
 };
 
+function makeFakeJobAnalysis(
+  jobDescriptions: readonly string[],
+): JobAnalysisDraft {
+  const quote = (jobDescriptions[0] ?? "").slice(0, 200);
+  return {
+    targetRole: "后端开发工程师",
+    summary: "岗位主要解决消息系统的可靠性问题，建议先学习 Kafka。",
+    problems: [
+      {
+        title: "保证消息不丢失并处理重复消费",
+        description: "岗位需要处理消息积压、重复消费和消息丢失问题。",
+        whyItMatters: "消息可靠性会影响订单和下游链路。",
+        learningGoal: "能判断 Kafka 的消息可靠性取舍。",
+        primaryTechnology: "Kafka",
+        skills: ["Kafka", "消息队列"],
+        priority: "high",
+        evidence: [{ jobIndex: 0, quote }],
+      },
+    ],
+  };
+}
+
 function makeFakeReview(criteria: readonly string[]) {
   return makeReviewResult(criteria, {
     overall: "partial",
@@ -258,6 +282,12 @@ function makeFakeRuntime(): EvalProviderRuntime {
     async glossary() {
       return { glossary: FAKE_GLOSSARY, meta: META("glossary") };
     },
+    async jobAnalyze(input) {
+      return {
+        draft: makeFakeJobAnalysis(input.jobDescriptions),
+        meta: META("job.analyze"),
+      };
+    },
   };
   const reviewer: RubricReviewer = new FakeRubricReviewer(
     async (input) => ({
@@ -296,6 +326,7 @@ describe("prompt evaluation setup", () => {
       "explain",
       "focus",
       "glossary",
+      "job.analyze",
       "outline",
       "review",
       "task-focus",
@@ -322,6 +353,7 @@ describe("prompt evaluation setup", () => {
     const taskExtendFocus = findEvalScenario(
       "task-focus-extend-kafka-alternatives",
     );
+    const jobAnalyze = findEvalScenario("job-analyze-backend-reliability");
     if (
       !outline ||
       !explain ||
@@ -334,7 +366,8 @@ describe("prompt evaluation setup", () => {
       !taskReview ||
       !example ||
       !taskReinforceFocus ||
-      !taskExtendFocus
+      !taskExtendFocus ||
+      !jobAnalyze
     ) {
       throw new Error("fixed scenarios missing");
     }
@@ -356,6 +389,9 @@ describe("prompt evaluation setup", () => {
       taskFocusLessonUseCase.inputSchema.safeParse(taskExtendFocus.input)
         .success,
     ).toBe(true);
+    expect(jobAnalyzeUseCase.inputSchema.safeParse(jobAnalyze.input).success).toBe(
+      true,
+    );
 
     const prompts = await createPromptRegistry();
     const refs = new Set(
@@ -372,6 +408,7 @@ describe("prompt evaluation setup", () => {
       "glossary@1",
       "task.define@1",
       "task.review@1",
+      "job.analyze@1",
     ]) {
       expect(refs.has(ref)).toBe(true);
     }
@@ -394,6 +431,9 @@ describe("deterministic evaluation assertions", () => {
   const taskDefineScenario = findEvalScenario("task-define-kafka-problem");
   const taskReviewScenario = findEvalScenario("task-review-kafka-partial");
   const exampleScenario = findEvalScenario("example-task-kafka-problem");
+  const jobAnalyzeScenario = findEvalScenario(
+    "job-analyze-backend-reliability",
+  );
   if (
     !outlineScenario ||
     !explainScenario ||
@@ -404,6 +444,7 @@ describe("deterministic evaluation assertions", () => {
     !taskDefineScenario ||
     !taskReviewScenario ||
     !exampleScenario
+    || !jobAnalyzeScenario
   ) {
     throw new Error("fixed scenarios missing");
   }
@@ -414,6 +455,24 @@ describe("deterministic evaluation assertions", () => {
     const invalid = {
       ...KAFKA_OUTLINE,
       sections: KAFKA_OUTLINE.sections.slice(0, 4),
+    };
+    expect(check(JSON.stringify(invalid)).pass).toBe(false);
+  });
+
+  it("checks job analysis JSON and letter-for-letter evidence", () => {
+    const check = createDeterministicAssertion(jobAnalyzeScenario);
+    const valid = makeFakeJobAnalysis(
+      jobAnalyzeScenario.input.jobDescriptions,
+    );
+    expect(check(JSON.stringify(valid)).pass).toBe(true);
+    const invalid = {
+      ...valid,
+      problems: [
+        {
+          ...valid.problems[0]!,
+          evidence: [{ jobIndex: 0, quote: "岗位描述里没有这句话" }],
+        },
+      ],
     };
     expect(check(JSON.stringify(invalid)).pass).toBe(false);
   });
@@ -581,6 +640,7 @@ describe("evaluation providers", () => {
       glossary: "glossary",
       "task.define": "task.define",
       "task.review": "task.review",
+      "job.analyze": "job.analyze",
     };
     for (const scenario of EVAL_SCENARIOS) {
       const response = await provider(
@@ -714,6 +774,8 @@ describe("Promptfoo evaluation and report", () => {
       "task.define",
       "task.review",
       "example",
+      "job.analyze",
+      "job.analyze",
     ]);
     expect(
       report.scenarios.every((scenario) => scenario.assertions.length === 2),

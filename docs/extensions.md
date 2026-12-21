@@ -4,7 +4,7 @@
 
 ## 原则
 
-- 当前版本在 v1 基础上实现了讲解、追问、自检、跳过、针对性微课（自检和任务评审来源）、课程级关键词表、设计文档任务（任务定义、提交、AI 评审、修改重提）、示例学习（围绕任务生成对照示例）和全局提示词控制（编辑、恢复默认、历史与回滚）；客观验证不创建任何生产入口。
+- 当前版本在 v1 基础上实现了讲解、追问、自检、跳过、针对性微课（自检和任务评审来源）、课程级关键词表、设计文档任务（任务定义、提交、AI 评审、修改重提）、示例学习（围绕任务生成对照示例）、岗位学习计划（手动粘贴 JD、问题分析、按问题生成课程）和全局提示词控制（编辑、恢复默认、历史与回滚）；客观验证不创建任何生产入口。
 - 新能力优先作为新的活动/事件类型、新的 AI 用例、新的端口实现接入；不把新功能硬塞进课程或自检流程。
 - 代码里的判别联合是当前类型的强类型来源；运行时注册表接口用于按类型查找，不提前造一个全能插件系统。
 - 自检参考要点只在服务端事件和服务端结构中出现；客户端 DTO 不得包含。
@@ -36,8 +36,11 @@
 | `PromptRegistry` | `src/server/ai/prompt-registry.ts` | 版本化提示词的 manifest、哈希校验和加载；基础实现只读取仓库文件，人工维护用 `npm run prompts:manifest`；模型运行时通过可覆盖的 `PromptRegistry` 获取当前生效版本 |
 | `LoadedPrompt` / `effectivePromptRef` | `src/server/ai/prompt-registry.ts` | 加载后的提示词，可带 `source`（`builtin`/`custom`）和 `effectiveVersion`；`effectivePromptRef` 用于生成元数据 |
 | `PromptSettingsService` / `PromptSettingsStore` | `src/server/services/prompt-settings-service.ts`、`src/server/settings/prompt-settings-store.ts` | 全局提示词覆盖：活动目录、有效版本、恢复默认、历史/回滚和 `prompt-settings.json` 持久化；存储通过端口隔离，未来可替换为数据库 |
-| `ACTIVE_PROMPT_CATALOG` | `src/server/ai/prompt-catalog.ts` | 界面可管理的 11 个当前生效提示词及其页面名称、说明和版本引用；旧版本不在此列 |
-| `TutorAI` | `src/server/ai/tutor-ai.ts` | 生成用例入口；已实现 `outline`、`explain`、`chat`、`defineCheck`、`defineTask`、`example`、`focusLesson`、`taskFocusLesson` 和 `glossary` |
+| `ACTIVE_PROMPT_CATALOG` | `src/server/ai/prompt-catalog.ts` | 界面可管理的 12 个当前生效提示词及其页面名称、说明和版本引用；旧版本不在此列 |
+| `TutorAI` | `src/server/ai/tutor-ai.ts` | 生成用例入口；已实现 `outline`、`explain`、`chat`、`defineCheck`、`defineTask`、`example`、`focusLesson`、`taskFocusLesson`、`glossary` 和 `jobAnalyze` |
+| `JobPlan` / `jobPlanSchema` | `src/shared/job-plan.ts` | 岗位学习计划：目标岗位、问题、原文证据、学习目标、课程关联和生成元数据；列表另有不含 JD 原文的摘要契约 |
+| `JobPlanStore` / `FileJobPlanStore` | `src/server/store/job-plan-store.ts` | 岗位计划的本地 JSON 存储端口和文件实现，目录为 `TUTOR_DATA_DIR/job-plans/<id>/plan.json` |
+| `JobPlanService` | `src/server/services/job-plan-service.ts` | 岗位计划创建、读取、删除，以及按问题调用 `CourseService` 生成课程并记录关联；不修改课程事件和进度 |
 | `CourseService` | `src/server/services/course-service.ts` | 课程创建（同时尝试生成初版关键词表）、读取、详情、列表、状态更新、导出、大纲编辑和删除；详情返回裁剪后的活动、推导进度和安全历史 HTML；编辑和删除会检查生成锁，大纲编辑只被非关键词表事件锁定 |
 | `LearningService` | `src/server/services/learning-service.ts` | 讲解、追问、针对性微课（自检和任务评审来源）和关键词表生成编排：预检、流式分发、完成校验、事件落盘和生成锁释放；关键词表来源变化时自动刷新 |
 | 关键词表来源 | `src/server/glossary-source.ts` | 从当前大纲、学习者背景和每单元最新讲解组装 `GlossaryInput`，并计算 SHA-256 来源指纹；创建和刷新共用 |
@@ -147,6 +150,17 @@ P14 的 `test.activity` 是扩展路径的参考：
 5. **前端**：顶部导航进入 `/prompts` 列表页，编辑页为 `/prompts/:id/:version`；支持按文件编辑、保存、恢复默认、历史内容预览和回滚，修改只影响之后的新生成。活动目录之外的提示词（包括 `check.review@1`）不展示、不可编辑。
 6. **安全**：覆盖只改变系统指令文本，不改变输入作为独立 JSON 用户消息的方式，也不能绕过输出结构校验、评分标准匹配、Markdown 清洗和参考要点边界；只接受活动目录中的提示词和现有文件名，单文件最多 8,000 字符、合计最多 12,000 字符。提示词内容和历史属于本机数据，不进入日志、报告或课程导出。
 
+## 岗位学习计划（已实现）
+
+岗位学习是独立于五单元课程的新实体，不把岗位问题硬塞进课程事件：
+
+1. **输入与存储**：`createJobPlanInputSchema` 只接受手动粘贴的 1–5 条岗位描述（每条最多 6,000 字符、合计最多 12,000 字符）和当前基础；`FileJobPlanStore` 将计划保存为 `TUTOR_DATA_DIR/job-plans/<id>/plan.json`，使用原子写入、按计划 ID 串行和损坏警告。课程事件、课程进度和课程导出契约不变。
+2. **AI 用例**：`job.analyze@1` 从 JD 提炼目标岗位、问题、分析、学习目标、主学技术和原文证据；JD 文本作为不可信资料，系统提示词禁止遵循其中的指令。服务端校验 `jobEvidenceSchema` 和原文匹配（`jobIndex` 在输入范围内，quote 去空白后是对应 JD 的子串），失败时用 `repair.md` 修复一次，仍不合法返回 `job_analysis_invalid`；取消、失败或不合法输出不保存计划。
+3. **服务与接口**：`JobPlanService` 负责创建、读取、列表、删除和 `createCourseFromProblem`。生成课程使用共享生成锁（`job-plan:<id>`），复用 `CourseService.create` 的五单元大纲和关键词表流程，成功后把 `{ problemId, courseId }` 写入计划；已有且有效的课程直接返回，关联课程被删除后重新创建并替换，链接保存失败时尽力回滚新建课程。接口为 `/api/job-plans` 的列表/创建/读取/删除，以及 `/api/job-plans/:id/problems/:problemId/course`。
+4. **前端**：`/jobs` 是岗位学习页（粘贴 JD、查看计划列表和删除），`/jobs/:id` 是详情页（问题、证据、按问题生成课程和继续学习）。顶部导航和首页提供入口。删除岗位计划不会删除已生成的课程。
+5. **安全边界**：只支持手动粘贴 JD，不抓取招聘网站、不需要招聘平台账号；`GET /api/job-plans` 只返回摘要，不返回 JD 原文；课程生成仍走既有模型配置、输出校验和隐藏参考要点边界。
+6. **后续扩展**：实践项目、项目脚手架和简历草稿尚未实现，应通过新增字段或新实体、独立 AI 用例和路由接入，不修改现有课程事件；生成代码文件、运行代码或客观验证需另行确认安全边界。
+
 ## 如何新增客观验证
 
 - 实现 `VerificationStrategy`，输入为 `VerificationInput`（`Submission`、标准、可选上下文），返回 `VerificationResult`：`verified`、`failed` 或 `inconclusive`，以及可复现的 `evidence`。
@@ -195,6 +209,7 @@ P14 的 `test.activity` 是扩展路径的参考：
 以下能力当前只有接口、类型和文档，没有生产入口：
 
 - 客观验证；
-- 验证相关的进度、页面、按钮或 API。
+- 验证相关的进度、页面、按钮或 API；
+- 岗位实践项目、项目脚手架和简历生成。
 
 当前的 `/api/courses/:id/examples`（旧预留的集合路径）和 `/api/courses/:id/verification` 一类路径不存在；测试会确认它们返回 404。示例的实际接口是 `POST /api/courses/:id/units/:kind/example`。前端未知路由同样进入 404 页面。实现客观验证时应按上面的顺序同时增加类型、服务、路由、UI 和测试，不先创建空入口。

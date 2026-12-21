@@ -33,6 +33,7 @@ import { unusedCheckService } from "./unused-check-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-explain-0001";
 const EVENT_ID = "event-explain-0001";
@@ -87,6 +88,7 @@ function makeApp(tutorAI: TutorAI): ReturnType<typeof createApp> {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

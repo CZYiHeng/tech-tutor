@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   UNIT_KINDS,
   type Course,
+  type JobAnalysisDraft,
+  type JobPlan,
   type LearningEvent,
   type UnitKind,
 } from "../../src/shared/index.js";
@@ -305,5 +307,82 @@ export function makeFocusLessonEvent(
       promptId: "focus.lesson",
       promptVersion: "1",
     },
+  };
+}
+
+export const JOB_DESCRIPTION_SAMPLE = [
+  "岗位职责：",
+  "1. 负责消息系统可靠性，处理消息积压与重复消费。",
+  "2. 负责缓存与数据库一致性，熟悉 Redis 和 Kafka。",
+  "任职要求：能独立排查线上问题，理解分布式系统的基本取舍。",
+].join("\n");
+
+export function makeJobAnalysisDraft(
+  overrides: Partial<JobAnalysisDraft> = {},
+): JobAnalysisDraft {
+  return {
+    targetRole: "后端开发工程师（消息与缓存方向）",
+    summary:
+      "这个岗位主要解决消息可靠性和缓存一致性两类问题，建议先学习 Kafka 的消息机制，再补缓存取舍。",
+    problems: [
+      {
+        title: "保证消息不丢失并处理重复消费",
+        description: "岗位需要处理消息积压、重复消费和可靠性之间的取舍。",
+        whyItMatters: "消息可靠性会直接影响订单、通知等下游链路。",
+        learningGoal:
+          "能判断 Kafka 的消费位移、重复消费和消息不丢失之间的取舍。",
+        primaryTechnology: "Kafka",
+        skills: ["Kafka", "消息队列"],
+        priority: "high",
+        evidence: [
+          {
+            jobIndex: 0,
+            quote: "负责消息系统可靠性，处理消息积压与重复消费。",
+          },
+        ],
+      },
+      {
+        title: "处理缓存与数据库一致性",
+        description: "岗位需要判断缓存和数据库更新顺序及不一致时的处理方式。",
+        whyItMatters: "缓存一致性会直接影响读请求的正确性和系统复杂度。",
+        learningGoal: "能判断缓存与数据库一致性方案的前提、代价和失效边界。",
+        primaryTechnology: "Redis",
+        skills: ["Redis", "缓存"],
+        priority: "medium",
+        evidence: [
+          {
+            jobIndex: 0,
+            quote: "负责缓存与数据库一致性，熟悉 Redis 和 Kafka。",
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function makeJobPlan(
+  id = "job-plan-0001",
+  overrides: Partial<JobPlan> = {},
+): JobPlan {
+  const draft = makeJobAnalysisDraft();
+  return {
+    schemaVersion: 1,
+    id,
+    level: "basics",
+    jobDescriptions: [JOB_DESCRIPTION_SAMPLE],
+    analysis: {
+      targetRole: draft.targetRole,
+      summary: draft.summary,
+      problems: draft.problems.map((problem, index) => ({
+        ...problem,
+        id: `job-problem-000${index + 1}`,
+      })),
+      meta: META,
+    },
+    courseLinks: [],
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
   };
 }

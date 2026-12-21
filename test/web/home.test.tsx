@@ -70,6 +70,9 @@ describe("home page", () => {
         name: /模型已就绪 · demo-model.*打开模型设置/,
       }),
     ).toHaveAttribute("href", "/settings");
+    expect(
+      screen.getByRole("link", { name: /从岗位描述生成学习路线/ }),
+    ).toHaveAttribute("href", "/jobs");
   });
 
   it("lists courses with progress and a continue link", async () => {

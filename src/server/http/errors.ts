@@ -1,9 +1,10 @@
 import { ZodError } from "zod";
 import { MODEL_NOT_CONFIGURED_MESSAGE } from "../../shared/index.js";
 import { ModelError, type ModelErrorCode } from "../ai/model-runner.js";
-import { OutlineGenerationError } from "../ai/tutor-ai.js";
+import { JobAnalysisError, OutlineGenerationError } from "../ai/tutor-ai.js";
 import { ServiceError } from "../services/errors.js";
 import { StoreError } from "../store/contracts.js";
+import { JobPlanStoreError } from "../store/job-plan-store.js";
 
 export interface HttpErrorPayload {
   readonly status: number;
@@ -103,6 +104,31 @@ export function mapError(error: unknown): HttpErrorPayload {
       code: "outline_invalid",
       message: error.message,
     };
+  }
+
+  if (error instanceof JobAnalysisError) {
+    return {
+      status: 502,
+      code: "job_analysis_invalid",
+      message: error.message,
+    };
+  }
+
+  if (error instanceof JobPlanStoreError) {
+    switch (error.code) {
+      case "invalid_id":
+        return { status: 400, code: "invalid_id", message: "岗位计划 ID 不合法" };
+      case "invalid_job_plan":
+        return { status: 500, code: "invalid_job_plan", message: "岗位计划数据无效" };
+      case "job_plan_exists":
+        return { status: 409, code: "job_plan_exists", message: "岗位计划已存在" };
+      case "job_plan_not_found":
+        return { status: 404, code: "job_plan_not_found", message: "岗位学习计划不存在" };
+      case "job_plan_corrupt":
+        return { status: 500, code: "job_plan_corrupt", message: "岗位计划数据损坏" };
+      case "job_plan_io_error":
+        return { status: 500, code: "job_plan_io_error", message: "岗位计划文件读写失败" };
+    }
   }
 
   if (error instanceof ServiceError) {
@@ -215,6 +241,24 @@ export function mapError(error: unknown): HttpErrorPayload {
           status: 500,
           code: "prompt_settings_write_failed",
           message: "写入提示词设置失败，请检查数据目录权限",
+        };
+      case "job_plan_not_found":
+        return {
+          status: 404,
+          code: "job_plan_not_found",
+          message: "岗位学习计划不存在",
+        };
+      case "job_problem_not_found":
+        return {
+          status: 404,
+          code: "job_problem_not_found",
+          message: "岗位问题不存在",
+        };
+      case "job_generation_in_progress":
+        return {
+          status: 409,
+          code: "job_generation_in_progress",
+          message: "岗位计划正在生成内容，请稍后再试",
         };
     }
     return { status: 500, code: "internal_error", message: "服务器内部错误" };

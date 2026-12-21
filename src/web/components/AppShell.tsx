@@ -36,6 +36,12 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
               学习路线
             </Link>
             <Link
+              to="/jobs"
+              className="text-[13px] text-ink-soft underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              岗位
+            </Link>
+            <Link
               to="/prompts"
               className="text-[13px] text-ink-soft underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >

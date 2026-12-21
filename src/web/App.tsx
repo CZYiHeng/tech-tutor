@@ -5,6 +5,8 @@ import { ExamplePage } from "./pages/ExamplePage.js";
 import { FocusLessonPage } from "./pages/FocusLessonPage.js";
 import { GlossaryPage } from "./pages/GlossaryPage.js";
 import { HomePage } from "./pages/HomePage.js";
+import { JobPlanPage } from "./pages/JobPlanPage.js";
+import { JobPlansPage } from "./pages/JobPlansPage.js";
 import { LearningPage } from "./pages/LearningPage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
 import { PromptEditorPage } from "./pages/PromptEditorPage.js";
@@ -26,6 +28,8 @@ export function App() {
           element={<FocusLessonPage />}
         />
         <Route path="/courses/:id/glossary" element={<GlossaryPage />} />
+        <Route path="/jobs" element={<JobPlansPage />} />
+        <Route path="/jobs/:id" element={<JobPlanPage />} />
         <Route path="/prompts" element={<PromptSettingsPage />} />
         <Route path="/prompts/:id/:version" element={<PromptEditorPage />} />
         <Route path="/settings" element={<SettingsPage />} />

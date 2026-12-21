@@ -82,6 +82,20 @@
       ]
     },
     {
+      "id": "job.analyze",
+      "version": "1",
+      "files": [
+        {
+          "path": "repair.md",
+          "sha256": "9995af153d28cf61cdd0755889273b1a60b102c79f1ecd4174e97858cb0d93fa"
+        },
+        {
+          "path": "system.md",
+          "sha256": "05564ba70b1a51db9c993cc59ee91c6333ddd5bc3892801c110c00b7a28fa72f"
+        }
+      ]
+    },
+    {
       "id": "outline",
       "version": "1",
       "files": [

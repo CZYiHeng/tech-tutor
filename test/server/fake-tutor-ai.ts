@@ -14,6 +14,8 @@ import type {
   FocusLessonResult,
   GlossaryGenerationResult,
   GlossaryInput,
+  JobAnalyzeInput,
+  JobAnalyzeResult,
   OutlineResult,
   TaskFocusLessonInput,
   TutorAI,
@@ -66,6 +68,10 @@ export class FakeTutorAI implements TutorAI {
     readonly input: GlossaryInput;
     readonly signal?: AbortSignal;
   }> = [];
+  readonly jobAnalyzeCalls: Array<{
+    readonly input: JobAnalyzeInput;
+    readonly signal?: AbortSignal;
+  }> = [];
 
   constructor(
     private readonly outlineHandler?: (
@@ -104,6 +110,10 @@ export class FakeTutorAI implements TutorAI {
       input: TaskFocusLessonInput,
       options?: { readonly signal?: AbortSignal },
     ) => Promise<FocusLessonResult>,
+    private readonly jobAnalyzeHandler?: (
+      input: JobAnalyzeInput,
+      options?: { readonly signal?: AbortSignal },
+    ) => Promise<JobAnalyzeResult>,
   ) {}
 
   async outline(
@@ -228,5 +238,19 @@ export class FakeTutorAI implements TutorAI {
       throw new Error("FakeTutorAI glossary handler is not configured");
     }
     return this.glossaryHandler(input, options);
+  }
+
+  async jobAnalyze(
+    input: JobAnalyzeInput,
+    options: { readonly signal?: AbortSignal } = {},
+  ): Promise<JobAnalyzeResult> {
+    this.jobAnalyzeCalls.push({
+      input,
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    });
+    if (!this.jobAnalyzeHandler) {
+      throw new Error("FakeTutorAI jobAnalyze handler is not configured");
+    }
+    return this.jobAnalyzeHandler(input, options);
   }
 }

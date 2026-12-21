@@ -20,6 +20,8 @@
 | `task-define-kafka-problem` | `task.define@1` | 固定大纲和消息积压讲解，生成设计文档任务 |
 | `task-review-kafka-partial` | `task.review@1` | 固定任务说明、评分标准、参考要点和部分完成的设计文档提交 |
 | `example-task-kafka-problem` | `example@1` | 固定大纲、消息积压讲解和公开的任务定义，生成对照示例 |
+| `job-analyze-backend-reliability` | `job.analyze@1` | 合成的后端消息可靠性岗位描述和学习者基础 |
+| `job-analyze-frontend-performance` | `job.analyze@1` | 合成的前端性能与组件设计岗位描述和学习者基础 |
 
 场景和输入在 `eval/scenarios.ts`。它们全部是合成数据，不来自真实用户；`chat` 提示词不在这组固定场景中。
 
@@ -86,6 +88,7 @@ npm run eval:compare -- eval/reports/<old>.json eval/reports/<new>.json
 - 针对性微课有足够长度，包含“学习目标、核心讲解、例子、小练习”四个 Markdown 标题，且没有原始 `script`/`iframe`/`img` 或 Markdown 图片；自检来源和任务来源的补强、延伸各有一个固定场景。
 - 示例有足够长度，包含“完整示例、推理过程、常见错误、对照评分标准”四个 Markdown 标题，且没有原始 `script`/`iframe`/`img` 或 Markdown 图片。
 - 关键词表是合法 JSON，符合共享 `glossaryTermsSchema`：术语 1–20 条、字段非空、按术语去重，并覆盖固定场景要求的核心关键词；字段为纯文本，不包含原始 HTML。
+- 岗位分析是合法 JSON，符合共享 `jobAnalysisDraftSchema`，每条证据的 `jobIndex` 在输入范围内且 `quote` 是相应岗位描述中的原文片段。
 
 生成侧的共享 schema 已由 `TutorAI` / `RubricReviewer` 先行校验；确定性检查是评测层的第二道确认。LLM rubric 检查主观质量，例如是否具体、是否适合该学习者、是否编造事实，以及评审证据是否贴合提交。两者结论不一致时，以人工复核为准。
 

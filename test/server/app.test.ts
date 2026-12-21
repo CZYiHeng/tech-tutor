@@ -12,6 +12,7 @@ import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
 import { makeTestModelSettings } from "./test-model-settings.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const tempDirs: string[] = [];
 
@@ -63,6 +64,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
     const response = await request(app)
@@ -91,6 +93,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
     const response = await request(app).get("/api/health");
@@ -113,6 +116,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
       webDistDir: webDist,
     });
@@ -132,6 +136,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
 
@@ -156,6 +161,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
       webDistDir: webDist,
     });
@@ -178,6 +184,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
       webDistDir: webDist,
     });
@@ -195,6 +202,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
     const response = await request(app)
@@ -225,6 +233,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
     const response = await request(app)
@@ -246,6 +255,7 @@ describe("createApp", () => {
       checkService: unusedCheckService,
       taskService: unusedTaskService,
       exampleService: unusedExampleService,
+      jobPlanService: unusedJobPlanService,
       promptSettings: unusedPromptSettingsService,
     });
     const response = await request(app)

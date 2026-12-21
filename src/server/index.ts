@@ -9,6 +9,7 @@ import { loadConfig, type AppConfig } from "./config.js";
 import { createCheckService } from "./services/check-service.js";
 import { createCourseService } from "./services/course-service.js";
 import { createExampleService } from "./services/example-service.js";
+import { createJobPlanService } from "./services/job-plan-service.js";
 import { InMemoryGenerationLock } from "./services/generation-lock.js";
 import { createLearningService } from "./services/learning-service.js";
 import { createModelSettingsService } from "./services/model-settings-service.js";
@@ -18,7 +19,7 @@ import {
   createFileModelSettingsStore,
   createFilePromptSettingsStore,
 } from "./settings/index.js";
-import { createFileCourseStore } from "./store/index.js";
+import { createFileCourseStore, createFileJobPlanStore } from "./store/index.js";
 
 async function main(): Promise<void> {
   let config: AppConfig;
@@ -78,6 +79,12 @@ async function main(): Promise<void> {
       tutorAI: modelSettings.tutorAI,
       generationLock,
     });
+    const jobPlanService = createJobPlanService({
+      store: createFileJobPlanStore(config.dataDir),
+      tutorAI: modelSettings.tutorAI,
+      courseService,
+      generationLock,
+    });
     app = createApp({
       modelSettings,
       courseService,
@@ -85,6 +92,7 @@ async function main(): Promise<void> {
       checkService,
       taskService,
       exampleService,
+      jobPlanService,
       promptSettings,
     });
   } catch (error) {

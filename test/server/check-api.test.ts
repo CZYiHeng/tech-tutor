@@ -38,6 +38,7 @@ import {
 import { makeCourse, makeExplanationEvent } from "./fixtures.js";
 import { FakeRubricReviewer, makeReviewResult } from "./fake-rubric-reviewer.js";
 import { FakeTutorAI } from "./fake-tutor-ai.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-check-0001";
 const NOW = new Date("2026-12-15T00:00:00.000Z");
@@ -138,6 +139,7 @@ function makeApp(
     checkService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

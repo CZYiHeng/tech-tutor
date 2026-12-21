@@ -24,6 +24,7 @@ import { makeTestModelSettings } from "./test-model-settings.js";
 import { unusedCheckService } from "./unused-check-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const unusedCourseService: CourseService = {
   create: async () => {
@@ -73,6 +74,7 @@ beforeEach(async () => {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings,
   });
 });
@@ -89,7 +91,7 @@ describe("prompt settings API", () => {
     expect(response.headers["cache-control"]).toBe("no-store");
     const body = promptSettingsListResponseSchema.parse(response.body);
     expect(body.warning).toBeNull();
-    expect(body.prompts).toHaveLength(11);
+    expect(body.prompts).toHaveLength(12);
     expect(body.prompts[0]).toMatchObject({
       id: "outline",
       version: "1",

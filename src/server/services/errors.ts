@@ -16,7 +16,10 @@ export type ServiceErrorCode =
   | "prompt_not_found"
   | "prompt_file_set_mismatch"
   | "prompt_revision_not_found"
-  | "prompt_settings_write_failed";
+  | "prompt_settings_write_failed"
+  | "job_plan_not_found"
+  | "job_problem_not_found"
+  | "job_generation_in_progress";
 
 export class ServiceError extends Error {
   readonly code: ServiceErrorCode;

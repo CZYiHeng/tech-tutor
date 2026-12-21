@@ -11,6 +11,7 @@ import { unusedCheckService } from "./unused-check-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-focus-api-0001";
 const ATTEMPT_ID = "event-check-attempt-focus-api-0001";
@@ -86,6 +87,7 @@ function makeApp(options: {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

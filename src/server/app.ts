@@ -10,6 +10,7 @@ import { createCoursesRouter } from "./http/courses.js";
 import { createChecksRouter } from "./http/checks.js";
 import { mapError } from "./http/errors.js";
 import { createExamplesRouter } from "./http/examples.js";
+import { createJobPlansRouter } from "./http/job-plans.js";
 import { createLearningRouter } from "./http/learning.js";
 import { createModelSettingsRouter } from "./http/model-settings.js";
 import { createPromptsRouter } from "./http/prompts.js";
@@ -17,6 +18,7 @@ import { createTasksRouter } from "./http/tasks.js";
 import type { CourseService } from "./services/course-service.js";
 import type { CheckService } from "./services/check-service.js";
 import type { ExampleService } from "./services/example-service.js";
+import type { JobPlanService } from "./services/job-plan-service.js";
 import type { LearningService } from "./services/learning-service.js";
 import type { ModelSettingsService } from "./services/model-settings-service.js";
 import type { PromptSettingsService } from "./services/prompt-settings-service.js";
@@ -32,6 +34,7 @@ export interface AppOptions {
   checkService: CheckService;
   taskService: TaskService;
   exampleService: ExampleService;
+  jobPlanService: JobPlanService;
   promptSettings: PromptSettingsService;
   webDistDir?: string;
 }
@@ -58,6 +61,7 @@ export function createApp({
   checkService,
   taskService,
   exampleService,
+  jobPlanService,
   promptSettings,
   webDistDir = defaultWebDistDir,
 }: AppOptions): express.Express {
@@ -84,6 +88,7 @@ export function createApp({
   app.use("/api/courses", createChecksRouter(checkService));
   app.use("/api/courses", createTasksRouter(taskService));
   app.use("/api/courses", createExamplesRouter(exampleService));
+  app.use("/api/job-plans", createJobPlansRouter(jobPlanService));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({

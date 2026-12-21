@@ -4,6 +4,9 @@ import {
   checkDefinitionSchema,
   focusLessonModeSchema,
   glossaryTermsSchema,
+  jobAnalysisDraftSchema,
+  jobDescriptionsSchema,
+  learnerLevelSchema,
   learnerProfileSchema,
   outlineSchema,
   reviewCriterionResultSchema,
@@ -15,6 +18,7 @@ import {
   type CreateCourseInput,
   type GenerationMeta,
   type GlossaryTerms,
+  type JobAnalysisDraft,
   type Outline,
   type OutlineSection,
   type TaskDraft,
@@ -65,6 +69,10 @@ export const TASK_FOCUS_LESSON_PROMPT: PromptVersionRef = {
 };
 export const GLOSSARY_PROMPT: PromptVersionRef = {
   id: "glossary",
+  version: "1",
+};
+export const JOB_ANALYZE_PROMPT: PromptVersionRef = {
+  id: "job.analyze",
   version: "1",
 };
 
@@ -303,6 +311,26 @@ export const glossaryUseCase: PromptBackedAiUseCase<
   outputSchema: glossaryTermsSchema,
 };
 
+const jobAnalyzeInputSchema = z
+  .object({
+    jobDescriptions: jobDescriptionsSchema,
+    level: learnerLevelSchema,
+  })
+  .strict();
+
+export type JobAnalyzeInput = z.infer<typeof jobAnalyzeInputSchema>;
+
+export const jobAnalyzeUseCase: PromptBackedAiUseCase<
+  JobAnalyzeInput,
+  JobAnalysisDraft
+> = {
+  id: "job.analyze",
+  version: "1",
+  prompt: JOB_ANALYZE_PROMPT,
+  inputSchema: jobAnalyzeInputSchema,
+  outputSchema: jobAnalysisDraftSchema,
+};
+
 export interface OutlineResult {
   readonly outline: Outline;
   readonly meta: GenerationMeta;
@@ -343,6 +371,11 @@ export interface GlossaryGenerationResult {
   readonly glossary: GlossaryTerms;
 }
 
+export interface JobAnalyzeResult {
+  readonly meta: GenerationMeta;
+  readonly draft: JobAnalysisDraft;
+}
+
 export interface TutorAI {
   outline(
     input: CreateCourseInput,
@@ -380,6 +413,10 @@ export interface TutorAI {
     input: GlossaryInput,
     options?: { readonly signal?: AbortSignal },
   ): Promise<GlossaryGenerationResult>;
+  jobAnalyze(
+    input: JobAnalyzeInput,
+    options?: { readonly signal?: AbortSignal },
+  ): Promise<JobAnalyzeResult>;
 }
 
 export interface TutorAIOptions {
@@ -396,6 +433,17 @@ export class OutlineGenerationError extends Error {
   constructor(issues: readonly string[]) {
     super("模型返回的课程大纲不符合要求，请重试。");
     this.name = "OutlineGenerationError";
+    this.issues = issues;
+  }
+}
+
+export class JobAnalysisError extends Error {
+  readonly code = "job_analysis_invalid";
+  readonly issues: readonly string[];
+
+  constructor(issues: readonly string[]) {
+    super("模型返回的岗位分析不符合要求，请重试。");
+    this.name = "JobAnalysisError";
     this.issues = issues;
   }
 }
@@ -427,6 +475,9 @@ export function createUnavailableTutorAI(): TutorAI {
       throw new ModelError("not_configured", MODEL_NOT_CONFIGURED_MESSAGE);
     },
     async glossary() {
+      throw new ModelError("not_configured", MODEL_NOT_CONFIGURED_MESSAGE);
+    },
+    async jobAnalyze() {
       throw new ModelError("not_configured", MODEL_NOT_CONFIGURED_MESSAGE);
     },
   };
@@ -617,6 +668,24 @@ function glossaryInputMessage(input: GlossaryInput): string {
   ].join("\n");
 }
 
+function jobAnalyzeInputMessage(input: JobAnalyzeInput): string {
+  return [
+    "请分析下面的岗位描述，提炼岗位要解决的问题和学习目标。",
+    "",
+    "输入（JSON）：",
+    JSON.stringify(
+      {
+        level: input.level,
+        jobDescriptions: input.jobDescriptions,
+      },
+      null,
+      2,
+    ),
+    "",
+    "只返回系统规则规定的 JSON 对象。",
+  ].join("\n");
+}
+
 type OutlineParseResult =
   | { readonly ok: true; readonly outline: Outline }
   | { readonly ok: false; readonly issues: string[] };
@@ -709,6 +778,81 @@ function parseGlossaryTerms(raw: string): GlossaryTerms {
   return parsed.data;
 }
 
+type JobAnalysisParseResult =
+  | { readonly ok: true; readonly draft: JobAnalysisDraft }
+  | { readonly ok: false; readonly issues: string[] };
+
+function normalizeQuoteText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function jobAnalysisEvidenceIssues(
+  draft: JobAnalysisDraft,
+  jobDescriptions: readonly string[],
+): string[] {
+  const issues: string[] = [];
+  const normalizedDescriptions = jobDescriptions.map(normalizeQuoteText);
+
+  draft.problems.forEach((problem, problemIndex) => {
+    problem.evidence.forEach((evidence, evidenceIndex) => {
+      const path = `problems.${problemIndex}.evidence.${evidenceIndex}`;
+      if (evidence.jobIndex >= jobDescriptions.length) {
+        issues.push(
+          `${path}.jobIndex: 超出输入的岗位描述数量（共 ${jobDescriptions.length} 份，下标从 0 开始）`,
+        );
+        return;
+      }
+      const quote = normalizeQuoteText(evidence.quote);
+      if (!normalizedDescriptions[evidence.jobIndex]?.includes(quote)) {
+        issues.push(
+          `${path}.quote: 不是岗位描述 ${evidence.jobIndex + 1} 中的原文`,
+        );
+      }
+    });
+  });
+
+  return issues;
+}
+
+function parseJobAnalysisDraft(
+  raw: string,
+  jobDescriptions: readonly string[],
+): JobAnalysisParseResult {
+  const jsonText = extractJsonObject(raw);
+  if (jsonText === null) {
+    return { ok: false, issues: ["输出中没有找到完整的 JSON 对象。"] };
+  }
+
+  let json: unknown;
+  try {
+    json = JSON.parse(jsonText);
+  } catch (error) {
+    return {
+      ok: false,
+      issues: [`JSON 无法解析：${error instanceof Error ? error.message : "未知解析错误"}`],
+    };
+  }
+
+  const parsed = jobAnalysisDraftSchema.safeParse(json);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map(
+        (issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`,
+      ),
+    };
+  }
+
+  const evidenceIssues = jobAnalysisEvidenceIssues(
+    parsed.data,
+    jobDescriptions,
+  );
+  if (evidenceIssues.length > 0) {
+    return { ok: false, issues: evidenceIssues };
+  }
+  return { ok: true, draft: parsed.data };
+}
+
 /**
  * 创建 AI 生成用例入口，当前实现大纲、讲解、追问和自检定义；评审由 RubricReviewer 提供。
  * 创建时校验所有被引用的提示词，每次生成开始时再读取当前生效版本，
@@ -730,6 +874,7 @@ export function createTutorAI({
     [FOCUS_LESSON_PROMPT, ["system.md"]],
     [TASK_FOCUS_LESSON_PROMPT, ["system.md"]],
     [GLOSSARY_PROMPT, ["system.md"]],
+    [JOB_ANALYZE_PROMPT, ["system.md", "repair.md"]],
   ];
   for (const [ref, files] of requiredPrompts) {
     const prompt = prompts.get(ref);
@@ -756,6 +901,7 @@ export function createTutorAI({
   useCases?.register(focusLessonUseCase);
   useCases?.register(taskFocusLessonUseCase);
   useCases?.register(glossaryUseCase);
+  useCases?.register(jobAnalyzeUseCase);
 
   return {
     async outline(input, options = {}) {
@@ -989,6 +1135,58 @@ export function createTutorAI({
       );
 
       return { glossary: parseGlossaryTerms(raw), meta };
+    },
+
+    async jobAnalyze(input, options = {}) {
+      const validatedInput = jobAnalyzeUseCase.inputSchema.parse(input);
+      const inputMessage = jobAnalyzeInputMessage(validatedInput);
+      const { prompt: loadedPrompt, meta } = resolvePrompt(JOB_ANALYZE_PROMPT);
+      const analyzeSystem = requirePromptFile(loadedPrompt, "system.md");
+      const analyzeRepair = requirePromptFile(loadedPrompt, "repair.md");
+      const firstRaw = await modelRunner.generate(
+        [
+          { role: "system", content: analyzeSystem },
+          { role: "user", content: inputMessage },
+        ],
+        { signal: options.signal },
+      );
+
+      const first = parseJobAnalysisDraft(
+        firstRaw,
+        validatedInput.jobDescriptions,
+      );
+      if (first.ok) {
+        return { draft: first.draft, meta };
+      }
+
+      const repairSystem = `${analyzeSystem}\n\n${analyzeRepair}`;
+      const repairedRaw = await modelRunner.generate(
+        [
+          { role: "system", content: repairSystem },
+          { role: "user", content: inputMessage },
+          { role: "assistant", content: firstRaw },
+          {
+            role: "user",
+            content: [
+              "上一次输出未通过校验。具体错误：",
+              formatValidationIssues(first.issues),
+              "",
+              "请只返回修正后的完整 JSON 对象。",
+            ].join("\n"),
+          },
+        ],
+        { signal: options.signal },
+      );
+
+      const repaired = parseJobAnalysisDraft(
+        repairedRaw,
+        validatedInput.jobDescriptions,
+      );
+      if (repaired.ok) {
+        return { draft: repaired.draft, meta };
+      }
+
+      throw new JobAnalysisError(repaired.issues);
     },
   };
 }

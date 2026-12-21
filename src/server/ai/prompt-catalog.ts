@@ -10,6 +10,7 @@ import {
   OUTLINE_PROMPT,
   TASK_FOCUS_LESSON_PROMPT,
   TASK_DEFINE_PROMPT,
+  JOB_ANALYZE_PROMPT,
 } from "./tutor-ai.js";
 
 export interface PromptCatalogEntry {
@@ -77,5 +78,10 @@ export const ACTIVE_PROMPT_CATALOG: readonly PromptCatalogEntry[] = [
     ref: GLOSSARY_PROMPT,
     title: "关键词表",
     description: "根据课程大纲和单元讲解整理课程级关键词表。",
+  },
+  {
+    ref: JOB_ANALYZE_PROMPT,
+    title: "岗位描述分析",
+    description: "从岗位描述中提炼目标岗位要解决的问题、证据和学习目标。",
   },
 ];

@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { CreateCourseForm } from "../features/courses/CreateCourseForm.js";
 import { CourseList } from "../features/courses/CourseList.js";
 import { UNIT_KINDS } from "../../shared/index.js";
@@ -31,6 +33,15 @@ export function HomePage() {
               <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
               自检可选
             </span>
+          </div>
+          <div className="mt-5">
+            <Link
+              to="/jobs"
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              从岗位描述生成学习路线
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
 

@@ -28,6 +28,7 @@ import { unusedCheckService } from "./unused-check-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-chat-0001";
 const NOW = new Date("2026-12-15T00:00:00.000Z");
@@ -85,6 +86,7 @@ function makeApp(tutorAI: TutorAI): ReturnType<typeof createApp> {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

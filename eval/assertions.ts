@@ -2,6 +2,7 @@ import type { GradingResult } from "promptfoo";
 import { z } from "zod";
 import {
   glossaryTermsSchema,
+  jobAnalysisDraftSchema,
   outlineSchema,
   reviewResultWithPlanSchema,
   taskDraftSchema,
@@ -251,6 +252,52 @@ function assertExampleOutput(output: string): GradingResult {
   );
 }
 
+function assertJobAnalyzeOutput(
+  output: string,
+  jobDescriptions: readonly string[],
+): GradingResult {
+  let parsed: unknown;
+  try {
+    parsed = parseJsonOutput(output);
+  } catch (error) {
+    return fail(
+      `岗位分析输出不是合法 JSON：${error instanceof Error ? error.message : "解析失败"}`,
+    );
+  }
+
+  const analysis = jobAnalysisDraftSchema.safeParse(parsed);
+  if (!analysis.success) {
+    return fail(`岗位分析未通过共享契约校验：${issuesFrom(analysis.error)}`);
+  }
+
+  const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+  const normalizedDescriptions = jobDescriptions.map(normalize);
+  const failures: string[] = [];
+  analysis.data.problems.forEach((problem, problemIndex) => {
+    problem.evidence.forEach((evidence, evidenceIndex) => {
+      if (evidence.jobIndex >= jobDescriptions.length) {
+        failures.push(
+          `problems.${problemIndex}.evidence.${evidenceIndex}.jobIndex 越界`,
+        );
+        return;
+      }
+      const quote = normalize(evidence.quote);
+      if (!normalizedDescriptions[evidence.jobIndex]?.includes(quote)) {
+        failures.push(
+          `problems.${problemIndex}.evidence.${evidenceIndex}.quote 不是岗位描述 ${evidence.jobIndex + 1} 的原文`,
+        );
+      }
+    });
+  });
+
+  if (failures.length > 0) {
+    return fail(failures.join("；"));
+  }
+  return pass(
+    `岗位分析包含 ${analysis.data.problems.length} 个问题，所有证据都来自给定岗位描述。`,
+  );
+}
+
 function assertGlossaryOutput(
   output: string,
   requiredTerms: readonly string[] = [],
@@ -311,5 +358,8 @@ export function createDeterministicAssertion(
       return assertExampleOutput;
     case "glossary":
       return (output) => assertGlossaryOutput(output, scenario.requiredTerms);
+    case "job.analyze":
+      return (output) =>
+        assertJobAnalyzeOutput(output, scenario.input.jobDescriptions);
   }
 }

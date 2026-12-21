@@ -33,6 +33,7 @@ import { unusedCheckService } from "./unused-check-service.js";
 import { unusedTaskService } from "./unused-task-service.js";
 import { unusedExampleService } from "./unused-example-service.js";
 import { unusedPromptSettingsService } from "./unused-prompt-settings-service.js";
+import { unusedJobPlanService } from "./unused-job-plan-service.js";
 
 const COURSE_ID = "course-progress-0001";
 
@@ -79,6 +80,7 @@ function appFor(courseService: CourseService): ReturnType<typeof createApp> {
     checkService: unusedCheckService,
     taskService: unusedTaskService,
     exampleService: unusedExampleService,
+    jobPlanService: unusedJobPlanService,
     promptSettings: unusedPromptSettingsService,
   });
 }

@@ -123,6 +123,12 @@ async function runScenario(
       });
       return { output: compactJson(result.glossary), meta: result.meta };
     }
+    case "job.analyze": {
+      const result = await runtime.tutorAI.jobAnalyze(scenario.input, {
+        signal,
+      });
+      return { output: compactJson(result.draft), meta: result.meta };
+    }
   }
 }
 

@@ -113,6 +113,9 @@ export function createModelDelegates(
     glossary(input, options) {
       return getActive().tutorAI.glossary(input, options);
     },
+    jobAnalyze(input, options) {
+      return getActive().tutorAI.jobAnalyze(input, options);
+    },
   };
 
   const rubricReviewer: RubricReviewer = {

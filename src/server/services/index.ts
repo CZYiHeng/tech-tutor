@@ -2,6 +2,7 @@ export * from "./course-service.js";
 export * from "./check-service.js";
 export * from "./errors.js";
 export * from "./example-service.js";
+export * from "./job-plan-service.js";
 export * from "./generation-lock.js";
 export * from "./learning-service.js";
 export * from "./model-settings-service.js";

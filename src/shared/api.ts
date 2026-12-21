@@ -20,6 +20,10 @@ import {
   taskSpecSchema,
   textSubmissionSchema,
 } from "./learning.js";
+import {
+  jobPlanSchema,
+  jobPlanSummarySchema,
+} from "./job-plan.js";
 
 export const apiErrorSchema = z.object({
   error: z.object({
@@ -80,7 +84,7 @@ export const chatRequestSchema = z
 export const courseStateUpdateInputSchema = courseProgressSchema.strict();
 
 export const apiWarningSchema = z.object({
-  code: z.enum(["corrupt_course", "corrupt_event"]),
+  code: z.enum(["corrupt_course", "corrupt_event", "corrupt_job_plan"]),
   file: z.string().min(1),
   line: z.number().int().positive().optional(),
   message: z.string().min(1),
@@ -125,6 +129,20 @@ export const checkSkipResponseSchema = z.object({
 
 export const glossaryResponseSchema = z.object({
   event: glossaryEventSchema,
+});
+
+export const jobPlanListResponseSchema = z.object({
+  plans: z.array(jobPlanSummarySchema),
+  warnings: z.array(apiWarningSchema),
+});
+
+export const jobPlanResponseSchema = z.object({
+  plan: jobPlanSchema,
+});
+
+export const jobProblemCourseResponseSchema = z.object({
+  plan: jobPlanSchema,
+  course: courseSchema,
 });
 
 export const taskSpecResponseSchema = z.object({
@@ -175,6 +193,9 @@ export type CreateCourseInput = z.infer<typeof createCourseInputSchema>;
 export type OutlineEditInput = z.infer<typeof outlineEditInputSchema>;
 export type CourseResponse = z.infer<typeof courseResponseSchema>;
 export type CourseListResponse = z.infer<typeof courseListResponseSchema>;
+export type JobPlanListResponse = z.infer<typeof jobPlanListResponseSchema>;
+export type JobPlanResponse = z.infer<typeof jobPlanResponseSchema>;
+export type JobProblemCourseResponse = z.infer<typeof jobProblemCourseResponseSchema>;
 export type CourseDetailResponse = z.infer<typeof courseDetailResponseSchema>;
 export type CourseStateUpdateInput = z.infer<typeof courseStateUpdateInputSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

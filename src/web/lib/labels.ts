@@ -3,6 +3,7 @@ import {
   type CheckStatus,
   type Course,
   type FocusLessonMode,
+  type JobProblemPriority,
   type LearnerLevel,
   type ReviewCriterion,
   type ReviewResult,
@@ -44,6 +45,12 @@ export const CONFIDENCE_LABELS: Record<Course["outline"]["confidence"], string> 
 export const FOCUS_MODE_LABELS: Record<FocusLessonMode, string> = {
   reinforce: "补强学习",
   extend: "延伸学习",
+};
+
+export const JOB_PRIORITY_LABELS: Record<JobProblemPriority, string> = {
+  high: "高优先级",
+  medium: "中优先级",
+  low: "低优先级",
 };
 
 export const CHECK_STATUS_LABELS: Record<CheckStatus, string> = {

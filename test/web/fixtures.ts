@@ -7,6 +7,10 @@ import {
   type CourseProgressView,
   type FocusLessonMode,
   type GlossaryTerm,
+  type JobAnalysisDraft,
+  type JobPlan,
+  type JobPlanListResponse,
+  type JobPlanSummary,
   type ReviewResult,
   type UnitKind,
 } from "../../src/shared/index.js";
@@ -466,4 +470,95 @@ export function makeListResponse(
   courses: Course[],
 ): CourseListResponse {
   return { courses, warnings: [] };
+}
+
+export const JOB_DESCRIPTION_SAMPLE =
+  "负责消息系统可靠性，处理消息积压与重复消费。熟悉 Kafka 和 Redis。";
+
+export function makeJobAnalysisDraft(
+  overrides: Partial<JobAnalysisDraft> = {},
+): JobAnalysisDraft {
+  return {
+    targetRole: "后端开发工程师（消息方向）",
+    summary: "岗位主要解决消息可靠性问题，建议先学习 Kafka。",
+    problems: [
+      {
+        title: "保证消息不丢失并处理重复消费",
+        description: "岗位需要处理消息积压、重复消费和可靠性之间的取舍。",
+        whyItMatters: "消息可靠性会影响订单和通知链路。",
+        learningGoal:
+          "能判断 Kafka 的消费位移、重复消费和消息不丢失之间的取舍。",
+        primaryTechnology: "Kafka",
+        skills: ["Kafka", "消息队列"],
+        priority: "high",
+        evidence: [
+          {
+            jobIndex: 0,
+            quote: "负责消息系统可靠性，处理消息积压与重复消费。",
+          },
+        ],
+      },
+      {
+        title: "处理缓存与数据库一致性",
+        description: "岗位需要判断缓存和数据库的一致性处理方式。",
+        whyItMatters: "缓存一致性会影响读请求的正确性。",
+        learningGoal: "能判断缓存与数据库一致性方案的前提和失效边界。",
+        primaryTechnology: "Redis",
+        skills: ["Redis", "缓存"],
+        priority: "medium",
+        evidence: [
+          {
+            jobIndex: 0,
+            quote: "熟悉 Kafka 和 Redis。",
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function makeJobPlan(
+  id = "job-plan-web-0001",
+  overrides: Partial<JobPlan> = {},
+): JobPlan {
+  const draft = makeJobAnalysisDraft();
+  return {
+    schemaVersion: 1,
+    id,
+    level: "basics",
+    jobDescriptions: [JOB_DESCRIPTION_SAMPLE],
+    analysis: {
+      targetRole: draft.targetRole,
+      summary: draft.summary,
+      problems: draft.problems.map((problem, index) => ({
+        ...problem,
+        id: `job-problem-web-000${index + 1}`,
+      })),
+      meta: { model: "test-model", promptId: "job.analyze", promptVersion: "1" },
+    },
+    courseLinks: [],
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+export function makeJobPlanSummary(plan: JobPlan): JobPlanSummary {
+  return {
+    id: plan.id,
+    targetRole: plan.analysis.targetRole,
+    summary: plan.analysis.summary,
+    level: plan.level,
+    problemCount: plan.analysis.problems.length,
+    linkedCourseCount: plan.courseLinks.length,
+    createdAt: plan.createdAt,
+    updatedAt: plan.updatedAt,
+  };
+}
+
+export function makeJobPlanListResponse(
+  plans: JobPlan[],
+): JobPlanListResponse {
+  return { plans: plans.map(makeJobPlanSummary), warnings: [] };
 }

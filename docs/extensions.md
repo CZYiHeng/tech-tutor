@@ -54,7 +54,8 @@
 | `renderLearningHistoryHtml` | `src/server/learning-history.ts` | 为详情响应的 `rendered` 映射生成讲解、追问、微课和示例安全 HTML；与 SSE `done.html` 共用渲染器 |
 | `ApiClient` | `src/web/api/client.ts` | 浏览器端 JSON 客户端；响应由共享 Zod schema 校验，错误统一为 `ApiClientError` |
 | `streamSse` | `src/web/api/sse.ts` | 前端基础 SSE 客户端；按事件名校验 `delta`/`done`/`error`，支持跨块解析和取消 |
-| `useTutorStream` | `src/web/features/learning/useTutorStream.ts` | 学习页局部流式状态、取消和错误恢复；不进入全局 store |
+| `useTutorStream` | `src/web/features/learning/useTutorStream.ts` | 示例学习、针对性微课等单页局部流式状态、取消和错误恢复；组件卸载时中止，不进入全局 store |
+| `LearningStreamsProvider` / `LearningStreamPool` | `src/web/features/learning/LearningStreams.tsx` | 学习页内按单元保留讲解/追问流式状态；切换单元不中止，离开学习页时中止；按通道订阅，不进入全局 store |
 | `MarkdownContent` | `src/web/components/MarkdownContent.tsx` | 前端唯一使用 `dangerouslySetInnerHTML` 的组件；只接收服务端清洗后的 HTML |
 | `self-check hooks` | `src/web/features/learning/check-hooks.ts` | 自检生成、作答和跳过请求后的查询缓存同步；不使用隐藏参考要点 |
 | `SelfCheckPanel` | `src/web/features/learning/SelfCheckPanel.tsx` | 自检状态、题目/评分标准、作答、跳过、反馈和重试；只展示公开问题、AI 反馈和作答后随反馈返回的 AI 参考作答 |
@@ -168,6 +169,14 @@ P14 的 `test.activity` 是扩展路径的参考：
 4. **前端**：`/jobs` 是岗位学习页（粘贴 JD、查看计划列表和删除），`/jobs/:id` 是详情页（问题、证据、按问题生成课程和继续学习）。顶部导航和首页提供入口。删除岗位计划不会删除已生成的课程。
 5. **安全边界**：只支持手动粘贴 JD，不抓取招聘网站、不需要招聘平台账号；`GET /api/job-plans` 只返回摘要，不返回 JD 原文；课程生成仍走既有模型配置、输出校验和隐藏参考要点边界。
 6. **后续扩展**：实践项目、项目脚手架和简历草稿尚未实现，应通过新增字段或新实体、独立 AI 用例和路由接入，不修改现有课程事件；生成代码文件、运行代码或客观验证需另行确认安全边界。
+
+## 学习页切换单元时保留生成（已实现）
+
+1. **流状态池**：`LearningStreamsProvider` 挂在学习页的 `LearningContent` 下，以课程 ID 为 key。通道 key 为 `explanation:<unit>` 和 `chat:<unit>`，每个通道保存 `status`、`text`、`error`、`pendingQuestion` 和完成计数。Provider 随学习页卸载而中止全部通道；切换单元不卸载 Provider。
+2. **SSE 语义**：`runTutorStream` 统一处理 delta、服务端 error、done、取消和意外结束；`useTutorStream` 和流状态池共用它。显式取消、失败、空输出和意外断流仍不保存；离开学习页、刷新页面或切换课程仍会中止当前生成。
+3. **追问单元**：`POST /api/courses/:id/chat` 接受可选的 `unit`；`LearningService.chat` 使用 `request.unit ?? course.progress.currentUnitId` 读取该单元讲解和历史、组装模型输入并保存 `chat` 事件。旧客户端省略 `unit` 时保持原行为。
+4. **界面**：切换单元后，发起单元仍 streaming 时在内容区显示后台提示和“回到该单元”/停止操作；后台完成通过课程的 `applyCompleted` 更新详情缓存。`ChatPanel` 使用通道中的 `pendingQuestion` 恢复正在生成或失败保留的问题，成功完成后清空输入。
+5. **保持不变**：不新增事件类型、提示词、模型调用或数据库结构；同一课程同一时间只允许一个生成。自检等非流式请求不随切换中止，但其 pending UI 不跨单元保留。
 
 ## 如何新增客观验证
 

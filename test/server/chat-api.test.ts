@@ -162,6 +162,46 @@ describe("chat SSE API", () => {
     expect(detail.warnings).toEqual([]);
   });
 
+  it("uses the requested unit instead of the course's current unit", async () => {
+    const mechanismExplanation = makeExplanationEvent("mechanism");
+    if (mechanismExplanation.type !== "explanation") {
+      throw new Error("unexpected event type");
+    }
+    await store.appendEvent(COURSE_ID, {
+      ...mechanismExplanation,
+      data: { content: "## 机制讲解\n\n机制正文。" },
+    });
+    const course = await store.readCourse(COURSE_ID);
+    if (!course) throw new Error("course missing");
+    await store.saveCourse({
+      ...course,
+      progress: { ...course.progress, currentUnitId: "mechanism" },
+    });
+    const ai = makeChatAI(["问题回答"]);
+    const app = makeApp(ai);
+
+    const response = await request(app)
+      .post(chatPath())
+      .send({ question: "为什么？", unit: "problem" });
+
+    expect(response.status).toBe(200);
+    const events = parseSse(response.text);
+    const done = streamEventSchemas.done.parse(
+      events.find((event) => event.event === "done")?.data,
+    );
+    expect(done.event.unitId).toBe("problem");
+    expect(ai.chatCalls[0]?.input).toMatchObject({
+      unit: "problem",
+      explanation: EXPLANATION_TEXT,
+      question: "为什么？",
+    });
+    const stored = await store.readEvents(COURSE_ID);
+    const chatEvent = stored.events.find((event) => event.type === "chat");
+    expect(chatEvent?.unitId).toBe("problem");
+    const savedCourse = await store.readCourse(COURSE_ID);
+    expect(savedCourse?.progress.currentUnitId).toBe("mechanism");
+  });
+
   it("requires an explanation for the current unit", async () => {
     const course = await store.readCourse(COURSE_ID);
     if (!course) throw new Error("course missing");
@@ -192,6 +232,12 @@ describe("chat SSE API", () => {
     expect(badQuestion.status).toBe(400);
     expect(badQuestion.headers["content-type"]).toContain("application/json");
     expect(badQuestion.body.error).toMatchObject({ code: "bad_request" });
+
+    const badUnit = await request(app)
+      .post(chatPath())
+      .send({ question: "为什么？", unit: "unknown" });
+    expect(badUnit.status).toBe(400);
+    expect(badUnit.body.error).toMatchObject({ code: "bad_request" });
 
     const missingCourse = await request(app)
       .post(chatPath("course-missing-0001"))

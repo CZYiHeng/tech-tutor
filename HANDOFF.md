@@ -2,7 +2,18 @@
 
 > 更新日期：2026-12-22（Asia/Shanghai）  
 > 项目：TechTutor（本地单用户开源工具）  
-> 当前状态：模型设置、自检学习计划（含反馈附带的 AI 参考作答）、针对性微课（含任务评审来源）、设计文档任务及其评审、任务历史提交、示例学习、全局提示词控制、视觉方向切换、首页课程列表整理和岗位驱动学习第一阶段均已完成并通过自动化验证；尚未开始客观验证。
+> 当前状态：模型设置、自检学习计划（含反馈附带的 AI 参考作答）、针对性微课（含任务评审来源）、设计文档任务及其评审、任务历史提交、示例学习、全局提示词控制、视觉方向切换、首页课程列表整理、岗位驱动学习第一阶段和学习页切换单元保留生成均已完成并通过自动化验证；尚未开始客观验证。
+
+## 最新功能进展（2026-12-22）：学习页切换单元时保留正在生成的讲解和追问
+
+- 修复问题：学习页切换单元会重建单元区域，导致讲解/追问面板卸载并调用 `useTutorStream` 的卸载中止逻辑；SSE 断开后服务端取消模型请求且不保存，回到原单元时内容消失。
+- 新增 `src/web/features/learning/LearningStreams.tsx` 的 `LearningStreamsProvider` / 流状态池，按 `explanation:<unit>`、`chat:<unit>` 保存流状态、待回答问题、错误和完成计数；Provider 位于 `LearningContent` 内并随学习页卸载中止所有通道，切换单元时不卸载。流状态使用 `useSyncExternalStore` 按通道订阅，delta 不触发整页重渲染。
+- `ExplanationPanel` 和 `ChatPanel` 改用对应通道；`ChatPanel` 使用通道中的待回答问题恢复正在生成/失败保留的问题，成功完成后清空输入。`LearningPage` 把 `applyCompleted` 交给 Provider，后台完成也能更新课程详情缓存。
+- 新增 `BackgroundStreamNotice`：当前选中单元之外有流式生成时显示后台提示，支持“回到该单元”和停止操作；显式停止、失败、取消、离开学习页仍不保存半成品。
+- `chatRequestSchema` 增加可选 `unit`，`LearningService.chat` 使用 `request.unit ?? course.progress.currentUnitId`，并在该单元查找讲解/历史、组装模型输入和保存 `chat` 事件；旧客户端省略 `unit` 时兼容。示例页和微课页仍使用原有单页 `useTutorStream`，行为不变。
+- 关键文件：`src/web/features/learning/LearningStreams.tsx`、`BackgroundStreamNotice.tsx`、`useTutorStream.ts`、`ExplanationPanel.tsx`、`ChatPanel.tsx`、`src/web/pages/LearningPage.tsx`、`src/shared/api.ts`、`src/server/services/learning-service.ts`、`docs/plans/learning-generation-continuity.md`。
+- 验证：`npm run typecheck`、完整测试在放宽单测/钩子超时后 **73 个测试文件、494 个测试通过**、`npm run build` 通过；提示词和 manifest 未变（14 个版本、12 个当前生效）。新增组件测试覆盖切换单元保留讲解/追问、后台完成、后台提示停止和问题恢复；服务端/共享契约测试覆盖显式 `unit`、兼容回退和非法单元拒绝。
+- 下一步候选：真实模型评测与人工浏览器验收、修复默认并行测试超时波动、实践项目方案与脚手架、简历草稿。F4 客观验证暂不处理，数据库迁移不在范围。
 
 ## 最新功能进展（2026-12-21）：自检评审附带参考作答
 
@@ -374,6 +385,8 @@ npm run build
 - 新页面使用现有视觉语言，没有视觉重整。
 - 模型参数（temperature 等）当前不可配置；提示词在独立的 `/prompts` 页面管理。
 - 自检参考作答由 AI 生成，不是唯一正确答案或客观验证；`check.review@2` 的旧自定义提示词版本不再处于活动目录，如需自定义应在 `check.review@3` 上重新保存。
+- 学习页的讲解/追问流式状态只在学习页内保留；离开学习页、刷新页面或切换课程仍会中止当前生成。自检等非流式请求不随切换中止，但其进行中界面不跨单元保留；同一课程同一时间仍只允许一个生成。
+- 追问问答现在在请求中携带发起时的 `unit`，服务端仍接受省略该字段的旧客户端并使用课程当前单元。
 
 ## 7. 提示词控制现状
 
@@ -432,4 +445,4 @@ npm run build
 - 没有运行时错误或未完成的构建步骤。
 - 未发现有正在运行的后台任务需要收尾。
 
-后续可从“下一步待确认事项”开始（例如真实模型评测、修复默认并行测试超时波动）；首页课程列表整理、岗位驱动学习第一阶段和自检参考作答已完成；F4 客观验证暂不处理。
+后续可从“下一步待确认事项”开始（例如真实模型评测、修复默认并行测试超时波动）；首页课程列表整理、岗位驱动学习第一阶段、自检参考作答和学习页流式生成保持已完成；F4 客观验证暂不处理。

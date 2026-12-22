@@ -12,6 +12,7 @@ import {
   it,
 } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
+import type { UnitKind } from "../../src/shared/index.js";
 import "./setup.js";
 import {
   makeChatActivity,
@@ -329,7 +330,7 @@ describe("learning page", () => {
     expect(await screen.findByText("这是更具体的回答")).toBeInTheDocument();
     expect(screen.getByLabelText("继续追问")).toHaveValue("");
     expect(chatRequests).toBe(1);
-    expect(chatBody).toEqual({ question });
+    expect(chatBody).toEqual({ question, unit: "problem" });
     expect(screen.queryByText("正在加载学习页…")).not.toBeInTheDocument();
     expect(screen.queryByText("AI 正在回答…")).not.toBeInTheDocument();
   });
@@ -364,6 +365,7 @@ describe("learning page", () => {
     await waitFor(() => {
       expect(chatBody).toEqual({
         question: "请举一个具体例子说明这个概念。",
+        unit: "problem",
       });
     });
 
@@ -533,6 +535,408 @@ describe("learning page", () => {
         { currentUnitId: "model", completedUnits: ["problem"] },
       ]);
     });
+  });
+
+  it("keeps an explanation stream alive when switching units and saves it when finished", async () => {
+    const course = makeCourse("course-learn-switch-explanation-0001", {
+      progress: { currentUnitId: "problem", completedUnits: [] },
+    });
+    const detail = makeDetailResponse(course);
+    const stream = createTestSseStream();
+    let aborted = false;
+    let currentCourse = course;
+    server.use(
+      http.get(detailUrl(course.id), () => HttpResponse.json(detail)),
+      http.post(explanationUrl(course.id, "problem"), ({ request }) => {
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            stream.close();
+          },
+          { once: true },
+        );
+        return stream.response;
+      }),
+      http.patch(stateUrl(course.id), async ({ request }) => {
+        const body = (await request.json()) as {
+          currentUnitId: UnitKind;
+          completedUnits: UnitKind[];
+        };
+        currentCourse = {
+          ...currentCourse,
+          progress: {
+            currentUnitId: body.currentUnitId,
+            completedUnits: body.completedUnits,
+          },
+        };
+        return HttpResponse.json({ course: currentCourse });
+      }),
+    );
+    const { user } = renderApp({ route: learnPath(course.id, "problem") });
+
+    await user.click(
+      await screen.findByRole("button", { name: "开始讲解" }),
+    );
+    await screen.findByText("正在生成讲解…");
+    await emit(stream, "delta", { text: "半截讲解" });
+    expect(await screen.findByText("半截讲解")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /模型：事件流/ }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "模型：事件流" }),
+    ).toBeInTheDocument();
+    expect(aborted).toBe(false);
+    expect(
+      screen.getByText(/「问题：消息积压」的讲解正在后台生成/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("半截讲解")).not.toBeInTheDocument();
+
+    const liveEvent = makeExplanationActivity(
+      "problem",
+      "## 实时讲解\n\n半截讲解",
+      "event-switch-explanation-0001",
+    );
+    await emitDone(stream, {
+      event: liveEvent,
+      html: "<h2>实时讲解</h2><p>半截讲解</p>",
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/的讲解正在后台生成/),
+      ).not.toBeInTheDocument();
+    });
+    expect(aborted).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", { name: /问题：消息积压/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "实时讲解" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("已生成")).toBeInTheDocument();
+  });
+
+  it("shows the same in-progress explanation after switching away and back", async () => {
+    const course = makeCourse("course-learn-switch-explanation-0002", {
+      progress: { currentUnitId: "problem", completedUnits: [] },
+    });
+    const detail = makeDetailResponse(course);
+    const stream = createTestSseStream();
+    let aborted = false;
+    let currentCourse = course;
+    server.use(
+      http.get(detailUrl(course.id), () => HttpResponse.json(detail)),
+      http.post(explanationUrl(course.id, "problem"), ({ request }) => {
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            stream.close();
+          },
+          { once: true },
+        );
+        return stream.response;
+      }),
+      http.patch(stateUrl(course.id), async ({ request }) => {
+        const body = (await request.json()) as {
+          currentUnitId: UnitKind;
+          completedUnits: UnitKind[];
+        };
+        currentCourse = {
+          ...currentCourse,
+          progress: {
+            currentUnitId: body.currentUnitId,
+            completedUnits: body.completedUnits,
+          },
+        };
+        return HttpResponse.json({ course: currentCourse });
+      }),
+    );
+    const { user } = renderApp({ route: learnPath(course.id, "problem") });
+
+    await user.click(
+      await screen.findByRole("button", { name: "开始讲解" }),
+    );
+    await screen.findByText("正在生成讲解…");
+    await emit(stream, "delta", { text: "半截讲解" });
+    expect(await screen.findByText("半截讲解")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /模型：事件流/ }));
+    await screen.findByRole("heading", { level: 1, name: "模型：事件流" });
+    expect(aborted).toBe(false);
+
+    await user.click(
+      screen.getByRole("button", { name: /问题：消息积压/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "问题：消息积压" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("正在生成讲解…")).toBeInTheDocument();
+    expect(screen.getByText("半截讲解")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "停止生成" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/的讲解正在后台生成/),
+    ).not.toBeInTheDocument();
+
+    const liveEvent = makeExplanationActivity(
+      "problem",
+      "## 实时讲解\n\n半截讲解",
+      "event-switch-explanation-0002",
+    );
+    await emitDone(stream, {
+      event: liveEvent,
+      html: "<h2>实时讲解</h2><p>半截讲解</p>",
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "实时讲解" }),
+    ).toBeInTheDocument();
+    expect(aborted).toBe(false);
+  });
+
+  it("can stop a background explanation from the switch notice", async () => {
+    const course = makeCourse("course-learn-switch-explanation-0003", {
+      progress: { currentUnitId: "problem", completedUnits: [] },
+    });
+    const detail = makeDetailResponse(course);
+    const stream = createTestSseStream();
+    let aborted = false;
+    let currentCourse = course;
+    server.use(
+      http.get(detailUrl(course.id), () => HttpResponse.json(detail)),
+      http.post(explanationUrl(course.id, "problem"), ({ request }) => {
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            stream.close();
+          },
+          { once: true },
+        );
+        return stream.response;
+      }),
+      http.patch(stateUrl(course.id), async ({ request }) => {
+        const body = (await request.json()) as {
+          currentUnitId: UnitKind;
+          completedUnits: UnitKind[];
+        };
+        currentCourse = {
+          ...currentCourse,
+          progress: {
+            currentUnitId: body.currentUnitId,
+            completedUnits: body.completedUnits,
+          },
+        };
+        return HttpResponse.json({ course: currentCourse });
+      }),
+    );
+    const { user } = renderApp({ route: learnPath(course.id, "problem") });
+
+    await user.click(
+      await screen.findByRole("button", { name: "开始讲解" }),
+    );
+    await screen.findByText("正在生成讲解…");
+    await emit(stream, "delta", { text: "半截讲解" });
+    await screen.findByText("半截讲解");
+
+    await user.click(screen.getByRole("button", { name: /模型：事件流/ }));
+    await screen.findByRole("heading", { level: 1, name: "模型：事件流" });
+    await user.click(screen.getByRole("button", { name: "停止生成" }));
+    await waitFor(() => {
+      expect(aborted).toBe(true);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/的讲解正在后台生成/),
+      ).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: /问题：消息积压/ }),
+    );
+    expect(
+      await screen.findByText("已取消生成，可以重新开始。"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "重新尝试" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("半截讲解")).not.toBeInTheDocument();
+  });
+
+  it("keeps a streaming chat answer and question when switching units", async () => {
+    const course = makeCourse("course-learn-switch-chat-0002", {
+      progress: { currentUnitId: "problem", completedUnits: [] },
+    });
+    const explanation = makeExplanationActivity(
+      "problem",
+      "## 已有讲解",
+      "event-switch-chat-explanation-0002",
+    );
+    const detail = makeDetailResponse(course, [explanation], {
+      [explanation.id]: "<h2>已有讲解</h2>",
+    });
+    const stream = createTestSseStream();
+    let chatBody: unknown;
+    let aborted = false;
+    let currentCourse = course;
+    server.use(
+      http.get(detailUrl(course.id), () => HttpResponse.json(detail)),
+      http.post(chatUrl(course.id), async ({ request }) => {
+        chatBody = await request.json();
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            stream.close();
+          },
+          { once: true },
+        );
+        return stream.response;
+      }),
+      http.patch(stateUrl(course.id), async ({ request }) => {
+        const body = (await request.json()) as {
+          currentUnitId: UnitKind;
+          completedUnits: UnitKind[];
+        };
+        currentCourse = {
+          ...currentCourse,
+          progress: {
+            currentUnitId: body.currentUnitId,
+            completedUnits: body.completedUnits,
+          },
+        };
+        return HttpResponse.json({ course: currentCourse });
+      }),
+    );
+    const { user } = renderApp({ route: learnPath(course.id, "problem") });
+    await screen.findByRole("heading", { level: 2, name: "已有讲解" });
+
+    const question = "切换单元时回答会丢吗？";
+    await user.type(screen.getByLabelText("继续追问"), question);
+    await user.click(screen.getByRole("button", { name: "发送" }));
+    expect(await screen.findByText("AI 正在回答…")).toBeInTheDocument();
+    await emit(stream, "delta", { text: "部分回答" });
+    expect(await screen.findByText("部分回答")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /模型：事件流/ }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "模型：事件流" }),
+    ).toBeInTheDocument();
+    expect(aborted).toBe(false);
+    expect(
+      screen.getByText(/「问题：消息积压」的追问正在后台回答/),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /问题：消息积压/ }),
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "问题：消息积压" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("继续追问")).toHaveValue(question);
+    expect(screen.getByLabelText("继续追问")).toBeDisabled();
+    expect(screen.getByText("AI 正在回答…")).toBeInTheDocument();
+    expect(screen.getByText("部分回答")).toBeInTheDocument();
+
+    const liveEvent = makeChatActivity(
+      "problem",
+      question,
+      "完整回答",
+      "event-switch-chat-answer-0001",
+    );
+    await emitDone(stream, {
+      event: liveEvent,
+      html: "<p>完整回答</p>",
+    });
+    expect(await screen.findByText("完整回答")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByLabelText("继续追问")).toHaveValue("");
+    });
+    expect(screen.getByLabelText("继续追问")).toBeEnabled();
+    expect(aborted).toBe(false);
+    expect(chatBody).toEqual({ question, unit: "problem" });
+  });
+
+  it("can stop a background chat answer from the switch notice and restores the question", async () => {
+    const course = makeCourse("course-learn-switch-chat-0003", {
+      progress: { currentUnitId: "problem", completedUnits: [] },
+    });
+    const explanation = makeExplanationActivity(
+      "problem",
+      "## 已有讲解",
+      "event-switch-chat-explanation-0003",
+    );
+    const detail = makeDetailResponse(course, [explanation], {
+      [explanation.id]: "<h2>已有讲解</h2>",
+    });
+    const stream = createTestSseStream();
+    let aborted = false;
+    let currentCourse = course;
+    server.use(
+      http.get(detailUrl(course.id), () => HttpResponse.json(detail)),
+      http.post(chatUrl(course.id), ({ request }) => {
+        request.signal.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            stream.close();
+          },
+          { once: true },
+        );
+        return stream.response;
+      }),
+      http.patch(stateUrl(course.id), async ({ request }) => {
+        const body = (await request.json()) as {
+          currentUnitId: UnitKind;
+          completedUnits: UnitKind[];
+        };
+        currentCourse = {
+          ...currentCourse,
+          progress: {
+            currentUnitId: body.currentUnitId,
+            completedUnits: body.completedUnits,
+          },
+        };
+        return HttpResponse.json({ course: currentCourse });
+      }),
+    );
+    const { user } = renderApp({ route: learnPath(course.id, "problem") });
+    await screen.findByRole("heading", { level: 2, name: "已有讲解" });
+
+    const question = "后台停止测试";
+    await user.type(screen.getByLabelText("继续追问"), question);
+    await user.click(screen.getByRole("button", { name: "发送" }));
+    expect(await screen.findByText("AI 正在回答…")).toBeInTheDocument();
+    await emit(stream, "delta", { text: "部分回答" });
+    await screen.findByText("部分回答");
+
+    await user.click(screen.getByRole("button", { name: /模型：事件流/ }));
+    await screen.findByRole("heading", { level: 1, name: "模型：事件流" });
+    await user.click(screen.getByRole("button", { name: "停止回答" }));
+    await waitFor(() => {
+      expect(aborted).toBe(true);
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/的追问正在后台回答/),
+      ).not.toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: /问题：消息积压/ }),
+    );
+    expect(
+      await screen.findByText(
+        "已取消当前回答，问题已保留，可以修改或重试。",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("继续追问")).toHaveValue(question);
+    expect(screen.queryByText("部分回答")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("还没有追问。可以直接输入问题，或从下面的快捷问题开始。"),
+    ).toBeInTheDocument();
   });
 
   it("disables chatting until the unit has an explanation", async () => {

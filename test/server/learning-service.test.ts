@@ -333,6 +333,37 @@ describe("LearningService.chat", () => {
     });
   });
 
+  it("uses the requested unit even when the course current unit differs", async () => {
+    await store.appendEvent(
+      COURSE_ID,
+      explanationWithContent("problem", "问题讲解"),
+    );
+    await store.appendEvent(
+      COURSE_ID,
+      explanationWithContent("mechanism", "机制讲解"),
+    );
+    const course = await store.readCourse(COURSE_ID);
+    if (!course) throw new Error("course missing");
+    await store.saveCourse({
+      ...course,
+      progress: { ...course.progress, currentUnitId: "mechanism" },
+    });
+    const ai = makeChatAI(["回答"]);
+    const service = makeChatService(ai);
+
+    const result = await service.chat(COURSE_ID, {
+      question: "问题一",
+      unit: "problem",
+    });
+
+    expect(result.event.unitId).toBe("problem");
+    expect(ai.chatCalls[0]?.input).toMatchObject({
+      unit: "problem",
+      explanation: "问题讲解",
+      history: [],
+    });
+  });
+
   it("keeps the current explanation across consecutive follow-ups", async () => {
     await store.appendEvent(COURSE_ID, explanationWithContent("problem", "一段讲解"));
     const ai = makeChatAI(["固定回答"]);

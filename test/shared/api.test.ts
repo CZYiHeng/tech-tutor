@@ -86,6 +86,12 @@ describe("api contracts", () => {
     expect(chatRequestSchema.safeParse({ question: "问题", extra: true }).success).toBe(
       false,
     );
+    expect(
+      chatRequestSchema.safeParse({ question: "问题", unit: "problem" }).success,
+    ).toBe(true);
+    expect(
+      chatRequestSchema.safeParse({ question: "问题", unit: "unknown" }).success,
+    ).toBe(false);
   });
 
   it("does not allow hidden reference points in the check response contract", () => {

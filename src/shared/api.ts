@@ -7,6 +7,7 @@ import {
   learnerProfileSchema,
   outlineSectionsSchema,
   technologySchema,
+  unitKindSchema,
 } from "./course.js";
 import {
   checkAttemptEventSchema,
@@ -75,6 +76,8 @@ export const outlineEditInputSchema = z
 export const chatRequestSchema = z
   .object({
     question: z.string().trim().min(1, "问题不能为空").max(8000, "问题过长"),
+    // 旧客户端省略 unit 时，服务端继续使用课程当前单元。
+    unit: unitKindSchema.optional(),
   })
   .strict();
 

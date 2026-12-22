@@ -34,6 +34,61 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+export interface TutorStreamRunHandlers {
+  readonly isActive: () => boolean;
+  readonly onDelta: (text: string) => void;
+  readonly onDone: (payload: DoneStreamPayload) => void;
+  readonly onError: (message: string) => void;
+  readonly onCanceled: () => void;
+}
+
+/**
+ * 消费一次 SSE 生成流，统一处理 delta、服务端 error、done、取消和意外结束。
+ * 过期的请求通过 isActive 返回 false 被忽略，不更新调用方状态。
+ */
+export async function runTutorStream(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+  handlers: TutorStreamRunHandlers,
+): Promise<void> {
+  let terminal = false;
+  let failure: string | null = null;
+
+  try {
+    await streamSse(path, {
+      body,
+      signal,
+      onEvent: (event) => {
+        if (!handlers.isActive()) return;
+        if (event.event === "delta") {
+          handlers.onDelta(event.data.text);
+        } else if (event.event === "error") {
+          failure = event.data.message;
+          handlers.onError(failure);
+        } else if (event.event === "done") {
+          terminal = true;
+          handlers.onDone(event.data);
+        }
+      },
+    });
+
+    if (!handlers.isActive() || terminal || failure !== null) return;
+    if (signal.aborted) {
+      handlers.onCanceled();
+      return;
+    }
+    handlers.onError("事件流意外结束，请重试。");
+  } catch (error) {
+    if (!handlers.isActive() || terminal || failure !== null) return;
+    if (isAbortError(error)) {
+      handlers.onCanceled();
+    } else {
+      handlers.onError(getErrorMessage(error));
+    }
+  }
+}
+
 export function useTutorStream() {
   const [state, setState] = useState<StreamState>(INITIAL_STATE);
   const abortRef = useRef<AbortController | null>(null);
@@ -60,64 +115,33 @@ export function useTutorStream() {
       const controller = new AbortController();
       abortRef.current = controller;
       setState({ status: "streaming", text: "", error: null });
+      const isActive = () => token === tokenRef.current;
 
-      let terminal = false;
-      let failure: string | null = null;
-
-      try {
-        await streamSse(path, {
-          body,
-          signal: controller.signal,
-          onEvent: (event) => {
-            if (token !== tokenRef.current) return;
-            if (event.event === "delta") {
-              setState((current) =>
-                current.status === "streaming"
-                  ? { ...current, text: current.text + event.data.text }
-                  : current,
-              );
-            } else if (event.event === "error") {
-              failure = event.data.message;
-              setState({
-                status: "error",
-                text: "",
-                error: event.data.message,
-              });
-            } else if (event.event === "done") {
-              terminal = true;
-              onDone(event.data);
-              setState(INITIAL_STATE);
-            }
-          },
-        });
-
-        if (token !== tokenRef.current) return;
-        if (controller.signal.aborted && !terminal && failure === null) {
-          setState({ status: "canceled", text: "", error: null });
-          onCanceled?.();
-          return;
-        }
-        if (failure !== null) {
-          onError?.(failure);
-        } else if (!terminal) {
-          const message = "事件流意外结束，请重试。";
+      await runTutorStream(path, body, controller.signal, {
+        isActive,
+        onDelta: (text) => {
+          setState((current) =>
+            current.status === "streaming"
+              ? { ...current, text: current.text + text }
+              : current,
+          );
+        },
+        onDone: (payload) => {
+          onDone(payload);
+          if (isActive()) setState(INITIAL_STATE);
+        },
+        onError: (message) => {
           setState({ status: "error", text: "", error: message });
           onError?.(message);
-        }
-      } catch (error) {
-        if (token !== tokenRef.current || terminal) return;
-        if (isAbortError(error)) {
+        },
+        onCanceled: () => {
           setState({ status: "canceled", text: "", error: null });
           onCanceled?.();
-        } else {
-          const message = getErrorMessage(error);
-          setState({ status: "error", text: "", error: message });
-          onError?.(message);
-        }
-      } finally {
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-        }
+        },
+      });
+
+      if (abortRef.current === controller) {
+        abortRef.current = null;
       }
     },
     [],

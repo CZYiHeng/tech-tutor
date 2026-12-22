@@ -1,11 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, Send, Square } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import {
   chatRequestSchema,
   type ChatRequest,
   type ClientLearningEvent,
+  type UnitKind,
 } from "../../../shared/index.js";
 import { MarkdownContent } from "../../components/MarkdownContent.js";
 import {
@@ -24,7 +25,7 @@ import {
 import { Label } from "../../components/ui/label.js";
 import { Textarea } from "../../components/ui/textarea.js";
 import { courseChatPath } from "../courses/paths.js";
-import { useTutorStream, type DoneStreamPayload } from "./useTutorStream.js";
+import { chatStreamKey, useLearningStreamChannel } from "./LearningStreams.js";
 
 type ChatEvent = Extract<ClientLearningEvent, { type: "chat" }>;
 
@@ -46,47 +47,43 @@ const QUICK_PROMPTS = [
 
 export function ChatPanel({
   courseId,
+  unit,
   chats,
   rendered,
   explanationExists,
   disabled,
-  onDone,
   onCheck,
 }: {
   readonly courseId: string;
+  readonly unit: UnitKind;
   readonly chats: readonly ChatEvent[];
   readonly rendered: Readonly<Record<string, string>>;
   readonly explanationExists: boolean;
   readonly disabled: boolean;
-  readonly onDone: (payload: DoneStreamPayload) => void;
   readonly onCheck: () => void;
 }) {
-  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
-  const stream = useTutorStream();
+  const stream = useLearningStreamChannel(chatStreamKey(unit));
   const form = useForm<ChatRequest>({
     resolver: zodResolver(chatRequestSchema),
-    defaultValues: { question: "" },
+    defaultValues: { question: stream.pendingQuestion ?? "" },
   });
   const questionError = form.formState.errors.question?.message;
   const chatAvailable = explanationExists && !disabled;
+  const activeQuestion = stream.isStreaming ? stream.pendingQuestion : null;
+  const completionCountRef = useRef(stream.completionCount);
+
+  useEffect(() => {
+    if (completionCountRef.current === stream.completionCount) return;
+    completionCountRef.current = stream.completionCount;
+    form.reset({ question: "" });
+  }, [form, stream.completionCount]);
 
   const sendQuestion = (question: string) => {
     if (!chatAvailable || stream.isStreaming) return;
-    setPendingQuestion(question);
     void stream.start({
       path: courseChatPath(courseId),
-      body: { question },
-      onDone: (payload) => {
-        onDone(payload);
-        setPendingQuestion(null);
-        form.reset({ question: "" });
-      },
-      onError: () => {
-        setPendingQuestion(null);
-      },
-      onCanceled: () => {
-        setPendingQuestion(null);
-      },
+      body: { question, unit },
+      pendingQuestion: question,
     });
   };
 
@@ -120,7 +117,7 @@ export function ChatPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
-        {chats.length === 0 && pendingQuestion === null ? (
+        {chats.length === 0 && activeQuestion === null ? (
           <p className="rounded-sm border border-dashed border-border bg-background/50 px-4 py-6 text-center text-sm text-muted-foreground">
             还没有追问。可以直接输入问题，或从下面的快捷问题开始。
           </p>
@@ -133,9 +130,9 @@ export function ChatPanel({
                 html={rendered[chat.id] ?? ""}
               />
             ))}
-            {pendingQuestion !== null ? (
+            {activeQuestion !== null ? (
               <PendingExchange
-                question={pendingQuestion}
+                question={activeQuestion}
                 text={stream.text}
                 isStreaming={stream.isStreaming}
               />

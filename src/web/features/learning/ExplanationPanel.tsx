@@ -18,7 +18,10 @@ import {
   CardHeader,
 } from "../../components/ui/card.js";
 import { courseExplanationPath } from "../courses/paths.js";
-import { useTutorStream, type DoneStreamPayload } from "./useTutorStream.js";
+import {
+  explanationStreamKey,
+  useLearningStreamChannel,
+} from "./LearningStreams.js";
 
 type ExplanationEvent = Extract<ClientLearningEvent, { type: "explanation" }>;
 
@@ -28,22 +31,19 @@ export function ExplanationPanel({
   explanation,
   html,
   disabled,
-  onDone,
 }: {
   readonly courseId: string;
   readonly unit: UnitKind;
   readonly explanation: ExplanationEvent | null;
   readonly html: string;
   readonly disabled: boolean;
-  readonly onDone: (payload: DoneStreamPayload) => void;
 }) {
-  const stream = useTutorStream();
+  const stream = useLearningStreamChannel(explanationStreamKey(unit));
 
   const startExplanation = () => {
     if (disabled || stream.isStreaming) return;
     void stream.start({
       path: courseExplanationPath(courseId, unit),
-      onDone,
     });
   };
 

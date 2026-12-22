@@ -33,8 +33,10 @@ import {
 } from "../features/courses/hooks.js";
 import { courseLearnPath } from "../features/courses/paths.js";
 import { ExampleEntry } from "../features/examples/ExampleEntry.js";
+import { BackgroundStreamNotice } from "../features/learning/BackgroundStreamNotice.js";
 import { ChatPanel } from "../features/learning/ChatPanel.js";
 import { ExplanationPanel } from "../features/learning/ExplanationPanel.js";
+import { LearningStreamsProvider } from "../features/learning/LearningStreams.js";
 import {
   SelfCheckPanel,
   type SelfCheckPanelHandle,
@@ -299,118 +301,125 @@ function LearningContent({ detail }: { readonly detail: CourseDetailResponse }) 
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[15.75rem_minmax(0,1fr)] lg:items-start lg:gap-14">
-      <UnitSidebar
-        course={course}
-        selected={selected}
-        progress={detail.progress}
-        disabled={stateSyncing}
-        onSelect={handleSelectUnit}
-      />
+    <LearningStreamsProvider key={id} onDone={applyCompleted}>
+      <div className="grid gap-8 lg:grid-cols-[15.75rem_minmax(0,1fr)] lg:items-start lg:gap-14">
+        <UnitSidebar
+          course={course}
+          selected={selected}
+          progress={detail.progress}
+          disabled={stateSyncing}
+          onSelect={handleSelectUnit}
+        />
 
-      <div className="min-w-0 space-y-6">
-        {syncError ? (
-          <Alert variant="destructive">
-            <CircleAlert aria-hidden="true" />
-            <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1">
-                <AlertTitle>无法切换到当前单元</AlertTitle>
-                <AlertDescription>{syncError}</AlertDescription>
+        <div className="min-w-0 space-y-6">
+          {syncError ? (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden="true" />
+              <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <AlertTitle>无法切换到当前单元</AlertTitle>
+                  <AlertDescription>{syncError}</AlertDescription>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={syncing}
+                  onClick={retrySync}
+                >
+                  {syncing ? "正在重试…" : "重试"}
+                </Button>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                loading={syncing}
-                onClick={retrySync}
-              >
-                {syncing ? "正在重试…" : "重试"}
-              </Button>
-            </div>
-          </Alert>
-        ) : null}
+            </Alert>
+          ) : null}
 
-        {!syncError && stateSyncing ? (
-          <p
-            role="status"
-            className="text-sm text-muted-foreground"
-          >
-            正在切换到当前单元…
-          </p>
-        ) : null}
+          {!syncError && stateSyncing ? (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              正在切换到当前单元…
+            </p>
+          ) : null}
 
-        <div key={selected} className="space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-2">
-              <p className="eyebrow">
-                第 {unitNumber} 单元 · {UNIT_KIND_LABELS[selected]}
-              </p>
-              <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
-                {sectionTitle(course, selected)}
-              </h1>
-              {section ? (
-                <p className="max-w-2xl border-l-2 border-l-warning pl-3.5 text-[13.5px] leading-relaxed text-ink-soft">
-                  <span className="font-medium text-foreground">本单元重点：</span>
-                  {section.focus}
+          <BackgroundStreamNotice
+            course={course}
+            selected={selected}
+            onSelect={handleSelectUnit}
+          />
+
+          <div key={selected} className="space-y-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-2">
+                <p className="eyebrow">
+                  第 {unitNumber} 单元 · {UNIT_KIND_LABELS[selected]}
                 </p>
-              ) : null}
+                <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
+                  {sectionTitle(course, selected)}
+                </h1>
+                {section ? (
+                  <p className="max-w-2xl border-l-2 border-l-warning pl-3.5 text-[13.5px] leading-relaxed text-ink-soft">
+                    <span className="font-medium text-foreground">本单元重点：</span>
+                    {section.focus}
+                  </p>
+                ) : null}
+              </div>
+              <UnitCompletionControl
+                course={course}
+                unit={selected}
+                disabled={stateSyncing}
+              />
             </div>
-            <UnitCompletionControl
-              course={course}
+
+            <ExplanationPanel
+              key={`explanation-${selected}`}
+              courseId={id}
               unit={selected}
+              explanation={explanation}
+              html={explanationHtml}
               disabled={stateSyncing}
+            />
+            {unitProgress ? (
+              <SelfCheckPanel
+                key={`check-${selected}`}
+                ref={selfCheckRef}
+                courseId={id}
+                unit={selected}
+                explanationAvailable={explanation !== null}
+                events={unitEvents}
+                progress={unitProgress}
+                disabled={stateSyncing}
+              />
+            ) : null}
+            {unitProgress ? (
+              <TaskEntry
+                courseId={id}
+                unitKind={selected}
+                progress={unitProgress}
+              />
+            ) : null}
+            {unitProgress ? (
+              <ExampleEntry
+                courseId={id}
+                unitKind={selected}
+                hasTaskDefinition={taskDefinition !== undefined}
+                hasTaskAttempt={taskAttempted}
+                hasExample={hasExample}
+              />
+            ) : null}
+            <ChatPanel
+              key={`chat-${selected}`}
+              courseId={id}
+              unit={selected}
+              chats={chats}
+              rendered={rendered}
+              explanationExists={explanation !== null}
+              disabled={stateSyncing}
+              onCheck={scrollToSelfCheck}
             />
           </div>
-
-          <ExplanationPanel
-            key={`explanation-${selected}`}
-            courseId={id}
-            unit={selected}
-            explanation={explanation}
-            html={explanationHtml}
-            disabled={stateSyncing}
-            onDone={applyCompleted}
-          />
-          {unitProgress ? (
-            <SelfCheckPanel
-              key={`check-${selected}`}
-              ref={selfCheckRef}
-              courseId={id}
-              unit={selected}
-              explanationAvailable={explanation !== null}
-              events={unitEvents}
-              progress={unitProgress}
-              disabled={stateSyncing}
-            />
-          ) : null}
-          {unitProgress ? (
-            <TaskEntry
-              courseId={id}
-              unitKind={selected}
-              progress={unitProgress}
-            />
-          ) : null}
-          {unitProgress ? (
-            <ExampleEntry
-              courseId={id}
-              unitKind={selected}
-              hasTaskDefinition={taskDefinition !== undefined}
-              hasTaskAttempt={taskAttempted}
-              hasExample={hasExample}
-            />
-          ) : null}
-          <ChatPanel
-            key={`chat-${selected}`}
-            courseId={id}
-            chats={chats}
-            rendered={rendered}
-            explanationExists={explanation !== null}
-            disabled={stateSyncing}
-            onDone={applyCompleted}
-            onCheck={scrollToSelfCheck}
-          />
         </div>
       </div>
-    </div>
+    </LearningStreamsProvider>
   );
 }

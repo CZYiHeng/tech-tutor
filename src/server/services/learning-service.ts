@@ -243,13 +243,14 @@ export function createLearningService({
           throw new ServiceError("course_not_found", "课程不存在。");
         }
 
-        const currentUnit = course.progress.currentUnitId;
+        // 追问绑定发起时的单元；旧客户端未提供时退回课程当前单元。
+        const targetUnit = request.unit ?? course.progress.currentUnitId;
         const existing = await store.readEvents(courseId);
 
         const explanation = existing.events
           .filter(
             (event): event is LearningEventOfType<"explanation"> =>
-              event.type === "explanation" && event.unitId === currentUnit,
+              event.type === "explanation" && event.unitId === targetUnit,
           )
           .at(-1);
         if (!explanation) {
@@ -262,7 +263,7 @@ export function createLearningService({
         const history = existing.events
           .filter(
             (event): event is LearningEventOfType<"chat"> =>
-              event.type === "chat" && event.unitId === currentUnit,
+              event.type === "chat" && event.unitId === targetUnit,
           )
           .map((event) => ({
             user: event.data.user.content,
@@ -274,7 +275,7 @@ export function createLearningService({
             technology: course.technology,
             profile: course.profile,
             outline: course.outline,
-            unit: currentUnit,
+            unit: targetUnit,
             explanation: explanation.data.content,
             history,
             question: request.question,
@@ -293,7 +294,7 @@ export function createLearningService({
         const eventResult = chatEventSchema.safeParse({
           id: newId(),
           at: now().toISOString(),
-          unitId: currentUnit,
+          unitId: targetUnit,
           type: "chat",
           data: {
             user: { content: request.question },

@@ -25,8 +25,8 @@ TechTutor v1 是面向单用户的本机工具。它不是带账号和权限体�
 | 模型错误 | 模型服务错误映射为固定错误码和用户可读消息；不向浏览器透传供应商原始响应、请求体或堆栈。 |
 | 模型输出 | 模型输出按不可信内容处理：React 默认转义，讲解、微课和示例 Markdown 使用允许列表清洗；关键词表、任务定义、设计文档评审字段由共享 schema 校验长度和结构，作为纯文本展示和导出；不提供工具执行、Shell、文件写入或外部脚本执行入口。 |
 | Markdown | 服务端使用 `sanitize-html` 的允许列表，移除脚本、iframe、事件属性、危险协议和图片等；客户端只渲染服务端已清洗或完成的 HTML，流式阶段按文本渲染。 |
-| 参考要点 | 自检和设计文档任务的 `referencePoints` 只在服务端保存，作答/提交前不会通过课程详情、题目、任务定义接口或客户端 schema 暴露；提交后才进入服务端评审流程。自检和任务来源的针对性微课都不接收隐藏参考要点：自检只使用公开的评审反馈、计划和当前单元内容，任务只使用任务公开字段、本次提交、该条评审和当前单元讲解；示例只使用任务公开字段和当前讲解，不接收隐藏参考要点或用户提交；关键词表只使用大纲和最新讲解，不接收参考要点、用户答案或对话历史。 |
-| 输出内容 | 自检反馈、任务评审、针对性微课、示例和关键词表标记为 AI 生成的学习辅助材料，不作为客观验证；验证没有生产 API 或页面。任务评审响应以 `assessment: "feedback"` 标注，不冒充客观验证。 |
+| 参考要点 | 自检和设计文档任务的 `referencePoints` 只在服务端保存，作答/提交前不会通过课程详情、题目、任务定义接口或客户端 schema 暴露；提交后才进入服务端评审流程。自检评审在作答后的结果中附带 AI 生成的参考作答（`referenceAnswer`），它可能包含参考要点表达的知识点；作答前不会返回参考作答或参考要点字段。自检和任务来源的针对性微课都不接收隐藏参考要点：自检只使用公开的评审反馈、计划和当前单元内容，任务只使用任务公开字段、本次提交、该条评审和当前单元讲解；示例只使用任务公开字段和当前讲解，不接收隐藏参考要点或用户提交；关键词表只使用大纲和最新讲解，不接收参考要点、用户答案或对话历史。 |
+| 输出内容 | 自检反馈（含参考作答）、任务评审、针对性微课、示例和关键词表标记为 AI 生成的学习辅助材料，不作为客观验证；验证没有生产 API 或页面。任务评审响应以 `assessment: "feedback"` 标注，不冒充客观验证。 |
 | 响应头 | 设置 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 和 CSP；CSP 限制脚本、连接、表单提交、对象和框架来源。 |
 | 运行配置 | `.env` / `.env.*`（`.env.example` 除外）、`data/`（包括 `model-settings.json`）、`dist/`、`coverage/`、`eval/reports/`、`.promptfoo/` 等运行产物被 `.gitignore` 忽略。 |
 | 提示词评测 | 评测使用固定合成场景；默认测试使用假 `TutorAI`/假模型 runner，不访问真实模型；报告被忽略且不进入生产构建。 |
@@ -64,7 +64,7 @@ npm audit --omit=dev --registry=https://registry.npmjs.org
 - Markdown 清洗与边界：`test/server/markdown.test.ts`、`test/web/markdown-boundary.test.ts`
 - 模型错误映射、鉴权、限流、超时、断网：`test/server/http-errors.test.ts`、`test/server/ai-sdk-model-runner.test.ts`
 - 取消和断连：`test/server/explanation-api.test.ts`、`test/web/learning.test.tsx`
-- 参考要点隐藏：`test/server/check-api.test.ts`、`test/shared/learning.test.ts`
+- 参考要点作答前隐藏和参考作答：`test/server/check-api.test.ts`、`test/server/check-service.test.ts`、`test/server/rubric-reviewer.test.ts`、`test/server/export-markdown.test.ts`、`test/shared/learning.test.ts`
 - 设计文档任务输入/评审边界、参考要点隐藏和失败不落盘：`test/server/task-service.test.ts`、`test/server/task-api.test.ts`、`test/server/task-reviewer.test.ts`、`test/server/projection.test.ts`、`test/shared/learning.test.ts`
 - 针对性微课输入边界、锁、失败不落盘和接口校验：`test/server/focus-lesson.test.ts`、`test/server/focus-lesson-api.test.ts`、`test/server/ai-focus-lesson.test.ts`
 - 示例学习输入边界、隐藏参考要点不进输入/输出、锁、失败不落盘、接口、前端和导出：`test/server/example-service.test.ts`、`test/server/example-api.test.ts`、`test/server/ai-example.test.ts`、`test/web/example.test.tsx`、`test/server/export-markdown.test.ts`

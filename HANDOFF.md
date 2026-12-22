@@ -1,8 +1,18 @@
 # HANDOFF — TechTutor 开发状态与交接
 
-> 更新日期：2026-12-21（Asia/Shanghai）  
+> 更新日期：2026-12-22（Asia/Shanghai）  
 > 项目：TechTutor（本地单用户开源工具）  
-> 当前状态：模型设置、自检学习计划、针对性微课（含任务评审来源）、设计文档任务及其评审、任务历史提交、示例学习、全局提示词控制、视觉方向切换、首页课程列表整理和岗位驱动学习第一阶段均已完成并通过自动化验证；尚未开始客观验证。
+> 当前状态：模型设置、自检学习计划（含反馈附带的 AI 参考作答）、针对性微课（含任务评审来源）、设计文档任务及其评审、任务历史提交、示例学习、全局提示词控制、视觉方向切换、首页课程列表整理和岗位驱动学习第一阶段均已完成并通过自动化验证；尚未开始客观验证。
+
+## 最新功能进展（2026-12-21）：自检评审附带参考作答
+
+- 自检提交后，AI 评审结果新增 `referenceAnswer`，与逐条标准反馈、学习计划在同一次模型调用中生成并随 `check.attempt` 事件保存；提交答案后的反馈区显示“参考作答”，标注为 AI 根据题目、评分标准和参考要点生成，不是唯一正确答案，也不是客观验证。
+- 新增 `prompts/check.review/3/system.md`；`check.review@1` 和 `@2` 保留但不在活动目录。`ReviewResult.referenceAnswer` 在共享基础 schema 中可选以兼容旧事件，`checkReviewResultSchema` 要求新自检评审必须提供参考作答；任务评审继续使用 `task.review@1`，不要求该字段。
+- 参考作答放在现有 `check.attempt.data.review` 中，不新增事件、接口或页面；失败、取消或缺少参考作答的评审不保存。作答前仍只返回 `CheckQuestion`，`referencePoints` 字段不下发；作答后的参考作答可能包含参考要点表达的知识点。
+- Markdown 导出在对应自检尝试下输出参考作答及 AI 标注，不输出 `referencePoints` 字段；`test/server/export-markdown.test.ts` 覆盖旧事件兼容。
+- 关键文件：`prompts/check.review/3/system.md`、`src/shared/learning.ts`、`src/server/ai/rubric-reviewer.ts`、`src/web/features/learning/SelfCheckPanel.tsx`、`src/server/export-markdown.ts`、`eval/assertions.ts`、`docs/plans/self-check-reference-answer.md`。
+- 验证：`npm run prompts:manifest`（14 个版本、12 个当前生效）、`npm run typecheck`、完整测试在放宽单测/钩子超时后 **73 个测试文件、487 个测试通过**、`npm run build` 通过；默认并行仍有已知的超时波动（本轮默认运行有 `check.test.tsx` 和 `task.test.tsx` 用例及 Promptfoo 钩子超时，放宽后全部通过）。未使用真实模型做人工复核；`check.review@3` 固定评测场景已更新并通过离线断言。
+- 下一步候选：真实模型评测与人工浏览器验收、修复默认并行测试超时波动、实践项目方案与脚手架、简历草稿。F4 客观验证暂不处理，数据库迁移不在范围。
 
 ## 最新功能进展（2026-12-21）：岗位驱动学习第一阶段
 
@@ -363,12 +373,13 @@ npm run build
 - 旧版自检反馈没有 `learningPlan` 时没有按钮；直接拼 URL 进入会显示“没有学习计划”的错误。
 - 新页面使用现有视觉语言，没有视觉重整。
 - 模型参数（temperature 等）当前不可配置；提示词在独立的 `/prompts` 页面管理。
+- 自检参考作答由 AI 生成，不是唯一正确答案或客观验证；`check.review@2` 的旧自定义提示词版本不再处于活动目录，如需自定义应在 `check.review@3` 上重新保存。
 
 ## 7. 提示词控制现状
 
-- 已实现全局提示词控制：顶部导航 `/prompts` 列表和编辑页可查看、编辑、恢复默认、查看历史和回滚当前生效提示词；当前活动目录共 12 个（包含岗位描述分析）。
+- 已实现全局提示词控制：顶部导航 `/prompts` 列表和编辑页可查看、编辑、恢复默认、查看历史和回滚当前生效提示词；当前活动目录共 12 个（自检评审使用 `check.review@3`，并包含岗位描述分析）。
 - 覆盖保存在本机 `TUTOR_DATA_DIR/prompt-settings.json`；每个提示词最多 20 个历史 revision；默认提示词文件和 `prompts/manifest.json` 不由界面修改。
-- 运行时在每次新生成开始时解析当前生效提示词；自检微课使用 `focus.lesson@1`，任务微课使用 `task.focus.lesson@1`，岗位分析使用 `job.analyze@1`。动态输入仍作为独立 JSON 用户消息，输入中的答案、评审、计划和岗位描述被视为资料。
+- 运行时在每次新生成开始时解析当前生效提示词；自检微课使用 `focus.lesson@1`，任务微课使用 `task.focus.lesson@1`，自检评审使用 `check.review@3`，岗位分析使用 `job.analyze@1`。动态输入仍作为独立 JSON 用户消息，输入中的答案、评审、计划和岗位描述被视为资料。
 - 当前不支持按课程/按标准覆盖，也不支持导入导出。改写提示词不能绕过输出校验、评分标准匹配、Markdown 清洗和参考要点边界。
 
 ## 8. 下一步待确认事项
@@ -421,4 +432,4 @@ npm run build
 - 没有运行时错误或未完成的构建步骤。
 - 未发现有正在运行的后台任务需要收尾。
 
-后续可从“下一步待确认事项”开始（例如真实模型评测、修复默认并行测试超时波动）；首页课程列表整理和岗位驱动学习第一阶段已完成；F4 客观验证暂不处理。
+后续可从“下一步待确认事项”开始（例如真实模型评测、修复默认并行测试超时波动）；首页课程列表整理、岗位驱动学习第一阶段和自检参考作答已完成；F4 客观验证暂不处理。

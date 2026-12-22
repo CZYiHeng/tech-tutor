@@ -75,4 +75,18 @@ describe("TaskRubricReviewer", () => {
       code: "invalid_response",
     });
   });
+
+  it("continues to accept a task review without a reference answer", async () => {
+    const expected = makeReviewResult(criteria);
+    const withoutAnswer = { ...expected };
+    delete withoutAnswer.referenceAnswer;
+    const runner = new FakeModelRunner({
+      generate: async () => JSON.stringify(withoutAnswer),
+    });
+    const reviewer = createTaskRubricReviewer({ modelRunner: runner, prompts });
+
+    const result = await reviewer.review(reviewInput);
+
+    expect(result.review).toEqual(withoutAnswer);
+  });
 });

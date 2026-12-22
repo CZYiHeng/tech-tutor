@@ -509,6 +509,25 @@ function ReviewFeedback({
         </p>
       </div>
 
+      {review.referenceAnswer ? (
+        <section
+          aria-label="参考作答"
+          className="space-y-2 border-t border-border pt-5"
+        >
+          <div className="space-y-1">
+            <h3 className="font-display text-lg font-semibold tracking-tight">
+              参考作答
+            </h3>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              AI 根据题目、评分标准和参考要点生成，不是唯一正确答案，也不是客观验证。
+            </p>
+          </div>
+          <p className="whitespace-pre-wrap border border-border bg-muted/40 p-4 text-sm leading-relaxed">
+            {review.referenceAnswer}
+          </p>
+        </section>
+      ) : null}
+
       {hasLearningPlans ? (
         <section
           aria-label="针对性学习计划"

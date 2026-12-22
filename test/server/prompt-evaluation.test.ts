@@ -292,7 +292,7 @@ function makeFakeRuntime(): EvalProviderRuntime {
   const reviewer: RubricReviewer = new FakeRubricReviewer(
     async (input) => ({
       review: makeFakeReview(input.criteria),
-      meta: META("check.review", "2"),
+      meta: META("check.review", "3"),
     }),
   );
   const taskReviewer: RubricReviewer = new FakeRubricReviewer(
@@ -401,7 +401,7 @@ describe("prompt evaluation setup", () => {
       "outline@1",
       "explain@1",
       "check.define@1",
-      "check.review@2",
+      "check.review@3",
       "focus.lesson@1",
       "task.focus.lesson@1",
       "example@1",
@@ -525,6 +525,9 @@ describe("deterministic evaluation assertions", () => {
       criteria: review.criteria.map(({ learningPlan: _plan, ...criterion }) => criterion),
     };
     expect(check(JSON.stringify(withoutPlan)).pass).toBe(false);
+    const withoutReferenceAnswer = { ...review };
+    delete withoutReferenceAnswer.referenceAnswer;
+    expect(check(JSON.stringify(withoutReferenceAnswer)).pass).toBe(false);
   });
 
   it("checks focus lesson structure and safe formatting", () => {
@@ -609,6 +612,9 @@ describe("deterministic evaluation assertions", () => {
     const check = createDeterministicAssertion(taskReviewScenario);
     const review = makeFakeReview(taskReviewScenario.input.criteria);
     expect(check(JSON.stringify(review)).pass).toBe(true);
+    const withoutReferenceAnswer = { ...review };
+    delete withoutReferenceAnswer.referenceAnswer;
+    expect(check(JSON.stringify(withoutReferenceAnswer)).pass).toBe(true);
     expect(
       check(
         JSON.stringify({
@@ -655,7 +661,7 @@ describe("evaluation providers", () => {
         kind: scenario.kind,
         promptId: expectedPromptByKind[scenario.kind],
         promptVersion:
-          scenario.kind === "review" ? "2" : "1",
+          scenario.kind === "review" ? "3" : "1",
         model: "fake-model",
         promptManifestDigest: "fake-manifest-digest",
       });

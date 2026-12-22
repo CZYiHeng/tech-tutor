@@ -46,11 +46,11 @@ describe("RubricReviewer", () => {
     expect(result.meta).toEqual({
       model: "fake-model",
       promptId: "check.review",
-      promptVersion: "2",
+      promptVersion: "3",
     });
-    expect(useCases.get("check.review", "2")?.prompt).toEqual({
+    expect(useCases.get("check.review", "3")?.prompt).toEqual({
       id: "check.review",
-      version: "2",
+      version: "3",
     });
     expect(runner.generateCalls).toHaveLength(1);
     expect(runner.generateCalls[0]?.options?.signal).toBe(controller.signal);
@@ -58,6 +58,8 @@ describe("RubricReviewer", () => {
     const messages = runner.generateCalls[0]?.messages ?? [];
     expect(messages[0]?.content).toContain("不是客观验证");
     expect(messages[0]?.content).toContain("learningPlan");
+    expect(messages[0]?.content).toContain("referenceAnswer");
+    expect(messages[0]?.content).toContain("参考作答");
     expect(messages[0]?.content).toContain("延伸计划");
     expect(messages[0]?.content).toContain("补强计划");
     expect(messages[1]?.content).toContain("因为旧办法无法削峰");
@@ -109,6 +111,20 @@ describe("RubricReviewer", () => {
     });
     const runner = new FakeModelRunner({
       generate: async () => JSON.stringify(expected),
+    });
+    const reviewer = createRubricReviewer({ modelRunner: runner, prompts });
+
+    await expect(reviewer.review(reviewInput)).rejects.toMatchObject({
+      code: "invalid_response",
+    });
+  });
+
+  it("rejects a self-check review without a reference answer", async () => {
+    const expected = makeReviewResult(criteria);
+    const withoutAnswer = { ...expected };
+    delete withoutAnswer.referenceAnswer;
+    const runner = new FakeModelRunner({
+      generate: async () => JSON.stringify(withoutAnswer),
     });
     const reviewer = createRubricReviewer({ modelRunner: runner, prompts });
 

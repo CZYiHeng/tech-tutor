@@ -48,6 +48,8 @@ export function makeReviewResult(
     })),
     feedback: "答案覆盖了全部标准。",
     nextStep: "继续巩固并尝试更复杂的场景。",
+    referenceAnswer:
+      "一份完整的参考作答会直接说明题目要求的关键点：先给出结论，再解释原因和机制，最后说明适用条件或边界。",
     ...overrides,
   };
 }

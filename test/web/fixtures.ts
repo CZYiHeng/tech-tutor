@@ -263,6 +263,8 @@ export function makeCheckAttemptActivity(
     ],
     feedback: "回答方向正确，但仍然比较概括。",
     nextStep: "补充关键机制的具体步骤。",
+    referenceAnswer:
+      "先说明这个单元要解决的核心问题，再用具体步骤解释关键机制，最后说明适用条件和边界。",
   },
   id = "event-check-attempt-0001",
 ): ClientLearningEvent {

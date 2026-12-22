@@ -1,6 +1,7 @@
 import type { GradingResult } from "promptfoo";
 import { z } from "zod";
 import {
+  checkReviewResultSchema,
   glossaryTermsSchema,
   jobAnalysisDraftSchema,
   outlineSchema,
@@ -147,6 +148,7 @@ function assertTaskDraftOutput(output: string): GradingResult {
 function assertReviewOutput(
   output: string,
   expectedCriteria: readonly string[],
+  requireReferenceAnswer: boolean,
 ): GradingResult {
   let parsed: unknown;
   try {
@@ -157,11 +159,14 @@ function assertReviewOutput(
     );
   }
 
-  const review = reviewResultWithPlanSchema.safeParse(parsed);
-  if (!review.success) {
-    return fail(`评审结果未通过共享契约校验：${issuesFrom(review.error)}`);
+  const reviewResult = requireReferenceAnswer
+    ? checkReviewResultSchema.safeParse(parsed)
+    : reviewResultWithPlanSchema.safeParse(parsed);
+  if (!reviewResult.success) {
+    return fail(`评审结果未通过共享契约校验：${issuesFrom(reviewResult.error)}`);
   }
-  const criteria = review.data.criteria;
+  const reviewData = reviewResult.data;
+  const criteria = reviewData.criteria;
   if (
     criteria.length !== expectedCriteria.length ||
     criteria.some(
@@ -177,19 +182,25 @@ function assertReviewOutput(
     : results.every((result) => result === "missing")
       ? "incorrect"
       : "partial";
-  if (review.data.overall !== expectedOverall) {
+  if (reviewData.overall !== expectedOverall) {
     return fail(
-      `总体结论 ${review.data.overall} 与逐条结果推导出的 ${expectedOverall} 不一致。`,
+      `总体结论 ${reviewData.overall} 与逐条结果推导出的 ${expectedOverall} 不一致。`,
     );
   }
-  if (review.data.feedback.trim().length < 12) {
+  if (reviewData.feedback.trim().length < 12) {
     return fail("总体反馈过短，不能认为给出了具体反馈。");
   }
-  if (review.data.nextStep.trim().length < 8) {
+  if (reviewData.nextStep.trim().length < 8) {
     return fail("下一步建议过短，不能认为可执行。");
   }
   if (criteria.some((criterion) => criterion.learningPlan.trim().length < 8)) {
     return fail("存在过短或空泛的学习计划，不能认为有针对性的下一步。");
+  }
+  if (requireReferenceAnswer) {
+    const referenceAnswer = reviewData.referenceAnswer;
+    if (referenceAnswer === undefined || referenceAnswer.trim().length < 40) {
+      return fail("参考作答过短或缺失，不能认为给出了完整的参考作答。");
+    }
   }
   return pass(
     `评审包含 ${criteria.length} 条逐条反馈、可执行的下一步和逐条学习计划。`,
@@ -342,13 +353,13 @@ export function createDeterministicAssertion(
       return assertCheckDraftOutput;
     case "review": {
       const criteria = scenario.input.criteria;
-      return (output) => assertReviewOutput(output, criteria);
+      return (output) => assertReviewOutput(output, criteria, true);
     }
     case "task.define":
       return assertTaskDraftOutput;
     case "task.review": {
       const criteria = scenario.input.criteria;
-      return (output) => assertReviewOutput(output, criteria);
+      return (output) => assertReviewOutput(output, criteria, false);
     }
     case "focus":
       return assertFocusLessonOutput;

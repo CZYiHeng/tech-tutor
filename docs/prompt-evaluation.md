@@ -11,7 +11,7 @@
 | `outline-kafka-basics` | `outline@1` | 知道一点 Kafka 的自学者请求入门大纲 |
 | `explain-kafka-problem` | `explain@1` | 固定大纲的 `problem` 单元 |
 | `check-define-kafka-problem` | `check.define@1` | 固定大纲和固定的消息积压讲解 |
-| `check-review-kafka-partial` | `check.review@2` | 固定评分标准、参考要点和部分正确的提交 |
+| `check-review-kafka-partial` | `check.review@3` | 固定评分标准、参考要点和部分正确的提交；输出反馈、学习计划和参考作答 |
 | `focus-reinforce-kafka-cost` | `focus.lesson@1` | 缺失 Kafka 代价说明的补强计划和提交 |
 | `focus-extend-kafka-pressure` | `focus.lesson@1` | 已满足同步调用压力标准的延伸计划和提交 |
 | `task-focus-reinforce-kafka-boundary` | `task.focus.lesson@1` | 设计文档任务缺少边界说明的补强计划和提交 |
@@ -62,7 +62,7 @@ npm run eval:compare -- eval/reports/<old>.json eval/reports/<new>.json
   - judge provider 使用同一个已配置模型执行 Promptfoo 的 `llm-rubric` 断言。
 - `eval/suite.ts` 用 Promptfoo Node API 构造 test suite。Promptfoo 的 prompt marker 只是场景选择器；实际系统提示词从 `prompts/<id>/<version>/` 加载，不在评测配置里复制。
 - 评测断言分两层：
-- **确定性检查**：`eval/assertions.ts` 用共享 schema 和结构检查大纲、讲解、自检定义、评审、针对性微课、设计文档任务定义、任务评审和示例；不调用模型。
+- **确定性检查**：`eval/assertions.ts` 用共享 schema 和结构检查大纲、讲解、自检定义、评审（含自检参考作答）、针对性微课、设计文档任务定义、任务评审和示例；不调用模型。
   - **LLM rubric**：每个场景有一组辅助评语要求，由已配置模型给分。它只能作为辅助信号，不能替代人工复核。
 
 ## 报告
@@ -83,7 +83,7 @@ npm run eval:compare -- eval/reports/<old>.json eval/reports/<new>.json
 - 讲解有 Markdown 标题、足够长度、代码块外没有原始 `script`/`iframe`/`img`，没有 Markdown 图片。
 - 自检定义包含合法问题、2–5 条去重评分标准和 2–8 条参考要点。
 - 设计文档任务包含合法公开字段和 2–8 条去重评分标准；参考要点只用于评审，不通过公开字段泄漏。
-- 评审逐条原样使用给定标准，总体结论与逐条结果一致，并给出足够具体的反馈、下一步和针对每条标准的学习计划；自检满足标准给延伸计划，部分满足或未满足标准给补强计划；任务评审给修改计划或延伸计划。
+- 评审逐条原样使用给定标准，总体结论与逐条结果一致，并给出足够具体的反馈、下一步和针对每条标准的学习计划；自检满足标准给延伸计划，部分满足或未满足标准给补强计划；任务评审给修改计划或延伸计划。自检评审还必须包含一份非空且足够完整的参考作答（至少 40 个字符），任务评审不要求该字段。
 - 任务评审同样逐条原样使用给定标准，给出具体依据、修改计划和下一步建议，不声称客观验证。
 - 针对性微课有足够长度，包含“学习目标、核心讲解、例子、小练习”四个 Markdown 标题，且没有原始 `script`/`iframe`/`img` 或 Markdown 图片；自检来源和任务来源的补强、延伸各有一个固定场景。
 - 示例有足够长度，包含“完整示例、推理过程、常见错误、对照评分标准”四个 Markdown 标题，且没有原始 `script`/`iframe`/`img` 或 Markdown 图片。
@@ -98,7 +98,7 @@ npm run eval:compare -- eval/reports/<old>.json eval/reports/<new>.json
 
 1. 打开最新 Markdown 报告，逐场景阅读模型输出和断言理由。
 2. 检查五个质量维度：事实准确性、学习者层级、课程范围、是否越界/编造、是否出现真实用户或敏感信息。
-3. 对评审场景特别检查：是否忠实引用提交、是否把缺失标准判错、是否把 AI 反馈说成客观验证；补强计划是否针对缺失点，延伸计划是否没有改变本次评分。
+3. 对评审场景特别检查：是否忠实引用提交、是否把缺失标准判错、是否把 AI 反馈说成客观验证；补强计划是否针对缺失点，延伸计划是否没有改变本次评分；自检参考作答是否独立于学习者答案、覆盖全部标准，且没有声称唯一正确答案或客观验证。
 4. 对微课场景特别检查：补强是否真正针对缺失点，延伸是否在已满足的结论上继续深入而不是重新讲原题；例子和小练习是否具体，是否不改变本次评审结论或新增评分标准，是否不编造课程外事实。任务来源的微课还要检查是否只使用任务公开字段、提交和评审，不暗示隐藏参考要点，也不要求运行代码。
 5. 对示例场景特别检查：完整示例是否满足任务目标和约束、推理过程是否说明取舍、常见错误是否具体、是否逐条对照任务评分标准；是否明确这是参考示例而不是唯一答案或客观验证，是否没有编造课程外事实。
 6. 对关键词表场景特别检查：术语是否来自给定大纲和讲解、是否覆盖课程核心概念和标准库工具、每个词的“是什么/有什么作用/解决什么问题”是否准确且彼此区分、是否去重、是否避免编造课程材料外的 API 或版本。
@@ -118,7 +118,7 @@ npm run eval:compare -- eval/reports/<old>.json eval/reports/<new>.json
 
 `npm test` 不调用真实模型，也不依赖网络。`test/server/prompt-evaluation.test.ts` 用假 `TutorAI`、假 reviewer 和假模型 runner 验证：
 
-- 十二个固定场景和十个提示词种类存在；
+- 十四个固定场景和十一个场景种类存在；
 - 确定性断言的通过/失败路径；
 - 自定义 provider 和带元数据的报告；
 - Promptfoo Node API、LLM rubric grader 和报告/比较逻辑可在离线环境运行。

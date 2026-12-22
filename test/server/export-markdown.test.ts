@@ -132,6 +132,40 @@ describe("renderCourseMarkdown", () => {
     );
   });
 
+  it("includes an AI reference answer after self-check attempts that have one", () => {
+    const course = makeCourse(COURSE_ID);
+    const attempt = makeCheckAttemptEvent("problem", "check-reference-0001");
+    if (attempt.type !== "check.attempt") {
+      throw new Error("unexpected event type");
+    }
+    const referenceAnswer = "参考作答正文第一行。\n\n第二段说明适用边界。";
+    const withReference = {
+      ...attempt,
+      data: {
+        ...attempt.data,
+        review: { ...attempt.data.review, referenceAnswer },
+      },
+    };
+    const legacyMarkdown = renderCourseMarkdown({
+      course,
+      activities: toClientLearningEvents([attempt]),
+      progress: deriveCourseProgress(course, [attempt]),
+    });
+    expect(legacyMarkdown).not.toContain("参考作答（AI 根据评分标准生成");
+
+    const markdown = renderCourseMarkdown({
+      course,
+      activities: toClientLearningEvents([withReference]),
+      progress: deriveCourseProgress(course, [withReference]),
+    });
+    expect(markdown).toContain(
+      "参考作答（AI 根据评分标准生成，不是唯一正确答案，也不是客观验证）",
+    );
+    expect(markdown).toContain("参考作答正文第一行。");
+    expect(markdown).toContain("第二段说明适用边界。");
+    expect(markdown).not.toContain("referencePoints");
+  });
+
   it("includes only the latest glossary as a four-column table", () => {
     const course = makeCourse(COURSE_ID);
     const first = makeGlossaryEvent("event-glossary-export-0001");

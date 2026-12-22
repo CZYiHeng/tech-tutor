@@ -1,9 +1,12 @@
-import { z } from "zod";
+import { z, type ZodType } from "zod";
 import { MODEL_NOT_CONFIGURED_MESSAGE } from "../../shared/index.js";
 import {
+  checkReviewResultSchema,
   reviewRequestSchema,
   reviewResultWithPlanSchema,
+  type CheckReviewResult,
   type ReviewRequest,
+  type ReviewResult,
   type ReviewResultWithPlan,
   type RubricReviewer,
   type RubricReviewOutcome,
@@ -25,7 +28,7 @@ import {
 
 export const CHECK_REVIEW_PROMPT: PromptVersionRef = {
   id: "check.review",
-  version: "2",
+  version: "3",
 };
 
 export const TASK_REVIEW_PROMPT: PromptVersionRef = {
@@ -40,13 +43,13 @@ const reviewInputSchema = reviewRequestSchema.extend({
 
 export const checkReviewUseCase: PromptBackedAiUseCase<
   ReviewRequest,
-  ReviewResultWithPlan
+  CheckReviewResult
 > = {
   id: "check.review",
-  version: "2",
+  version: "3",
   prompt: CHECK_REVIEW_PROMPT,
   inputSchema: reviewInputSchema,
-  outputSchema: reviewResultWithPlanSchema,
+  outputSchema: checkReviewResultSchema,
 };
 
 export const taskReviewUseCase: PromptBackedAiUseCase<
@@ -68,7 +71,7 @@ export interface RubricReviewerOptions {
 
 function buildCheckReviewInputMessage(input: ReviewRequest): string {
   return [
-    "请根据以下自检材料给出逐条反馈。",
+    "请根据以下自检材料给出逐条反馈和参考作答。",
     "",
     "输入（JSON）：",
     JSON.stringify(
@@ -110,10 +113,11 @@ function invalidReview(message: string): ModelError {
   return new ModelError("invalid_response", message);
 }
 
-function parseReviewResult(
+function parseReviewResult<TResult>(
   raw: string,
+  schema: ZodType<TResult>,
   invalidMessage: string,
-): ReviewResultWithPlan {
+): TResult {
   const jsonText = extractJsonObject(raw);
   if (jsonText === null) throw invalidReview(invalidMessage);
 
@@ -124,7 +128,7 @@ function parseReviewResult(
     throw invalidReview(invalidMessage);
   }
 
-  const parsed = reviewResultWithPlanSchema.safeParse(json);
+  const parsed = schema.safeParse(json);
   if (!parsed.success) throw invalidReview(invalidMessage);
   return parsed.data;
 }
@@ -137,14 +141,15 @@ export function createUnavailableRubricReviewer(): RubricReviewer {
   };
 }
 
-interface ConfiguredReviewerOptions extends RubricReviewerOptions {
+interface ConfiguredReviewerOptions<TOutput extends ReviewResult>
+  extends RubricReviewerOptions {
   readonly promptRef: PromptVersionRef;
-  readonly useCase: PromptBackedAiUseCase<ReviewRequest, ReviewResultWithPlan>;
+  readonly useCase: PromptBackedAiUseCase<ReviewRequest, TOutput>;
   readonly buildInputMessage: (input: ReviewRequest) => string;
   readonly invalidMessage: string;
 }
 
-function createConfiguredRubricReviewer({
+function createConfiguredRubricReviewer<TOutput extends ReviewResult>({
   modelRunner,
   prompts,
   useCases,
@@ -152,7 +157,7 @@ function createConfiguredRubricReviewer({
   useCase,
   buildInputMessage,
   invalidMessage,
-}: ConfiguredReviewerOptions): RubricReviewer {
+}: ConfiguredReviewerOptions<TOutput>): RubricReviewer {
   const initialPrompt = prompts.get(promptRef);
   requirePromptFile(initialPrompt, "system.md");
 
@@ -178,7 +183,11 @@ function createConfiguredRubricReviewer({
         { signal: options.signal },
       );
 
-      const review = parseReviewResult(raw, invalidMessage);
+      const review = parseReviewResult(
+        raw,
+        useCase.outputSchema,
+        invalidMessage,
+      );
       if (!reviewCriteriaMatch(review, validatedInput.criteria)) {
         throw invalidReview(invalidMessage);
       }

@@ -47,7 +47,7 @@ export const ACTIVE_PROMPT_CATALOG: readonly PromptCatalogEntry[] = [
   {
     ref: CHECK_REVIEW_PROMPT,
     title: "自检评审",
-    description: "按评分标准评审自检答案，给出逐条反馈和学习计划。",
+    description: "按评分标准评审自检答案，给出逐条反馈、学习计划和参考作答。",
   },
   {
     ref: TASK_DEFINE_PROMPT,

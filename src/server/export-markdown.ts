@@ -261,12 +261,24 @@ function renderAttempt(
   attemptNumber: number,
   event: CheckAttemptEvent,
 ): string {
-  return renderReviewedAttempt(
-    attemptNumber,
-    event.data.submission.content,
-    event.data.review,
-    CHECK_ATTEMPT_LABELS,
-  );
+  const blocks = [
+    renderReviewedAttempt(
+      attemptNumber,
+      event.data.submission.content,
+      event.data.review,
+      CHECK_ATTEMPT_LABELS,
+    ),
+  ];
+  if (event.data.review.referenceAnswer) {
+    blocks.push(
+      [
+        "**参考作答（AI 根据评分标准生成，不是唯一正确答案，也不是客观验证）：**",
+        "",
+        normalizeEmbeddedHeadings(event.data.review.referenceAnswer.trim(), 6),
+      ].join("\n"),
+    );
+  }
+  return blocks.join("\n\n");
 }
 
 function renderTaskDefinition(task: TaskSpec): string {
@@ -302,7 +314,7 @@ export interface CourseExportInput {
 
 /**
  * 从课程和客户端可见事件生成自包含的 Markdown 导出。
- * 只读取客户端事件，因此不会包含自检参考要点。
+ * 不输出自检参考要点字段；作答后随评审保存的 AI 参考作答可能包含相同知识点。
  */
 export function renderCourseMarkdown({
   course,

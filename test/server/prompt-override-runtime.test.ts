@@ -150,7 +150,7 @@ describe("prompt override runtime resolution", () => {
     const cases = [
       {
         id: "check.review",
-        version: "2",
+        version: "3",
         prompt: "自定义自检评审提示",
         create: createRubricReviewer,
       },

@@ -7,7 +7,7 @@
 - 当前版本在 v1 基础上实现了讲解、追问、自检、跳过、针对性微课（自检和任务评审来源）、课程级关键词表、设计文档任务（任务定义、提交、AI 评审、修改重提）、示例学习（围绕任务生成对照示例）、岗位学习计划（手动粘贴 JD、问题分析、按问题生成课程）和全局提示词控制（编辑、恢复默认、历史与回滚）；客观验证不创建任何生产入口。
 - 新能力优先作为新的活动/事件类型、新的 AI 用例、新的端口实现接入；不把新功能硬塞进课程或自检流程。
 - 代码里的判别联合是当前类型的强类型来源；运行时注册表接口用于按类型查找，不提前造一个全能插件系统。
-- 自检参考要点只在服务端事件和服务端结构中出现；客户端 DTO 不得包含。
+- 自检参考要点（`referencePoints` 字段）只在服务端事件和服务端结构中出现，客户端 DTO 不得包含；用户提交自检答案后，评审结果中的 AI 参考作答（`referenceAnswer`）可能包含这些知识点，这是作答后的设计行为。
 - AI 按标准的反馈不是客观验证；两者必须使用不同的接口和结果类型。
 - 已存在的讲解、追问、自检、跳过和微课事件保持兼容；新增活动不改变它们的语义和状态推导。
 
@@ -21,7 +21,7 @@
 | `Submission` | `src/shared/learning.ts` | 判别联合；当前包含 `text`（自检）和 `document`（设计文档任务），后续可加代码、文件等变体 |
 | `TextSubmission` / `DocumentSubmission` | `src/shared/learning.ts` | 自检只接受文本提交；设计文档任务接受 `document` 变体的纯文本提交（最多 12000 字符） |
 | `TaskSpec` / `TaskDefinition` / `TaskDraft` | `src/shared/learning.ts` | 任务公开定义、服务端完整定义（含隐藏 `referencePoints`）和任务生成草稿；客户端事件只保留公开字段 |
-| `ReviewResult` / `ReviewRequest` | `src/shared/learning.ts` | 按评分标准的逐项反馈（含逐条可选学习计划）和评审输入 |
+| `ReviewResult` / `ReviewRequest` | `src/shared/learning.ts` | 按评分标准的逐项反馈（含逐条可选学习计划和可选的作答后参考作答）和评审输入；新自检评审用 `checkReviewResultSchema` 要求参考作答必填 |
 | `RubricReviewer` | `src/shared/ports.ts` | 按标准评审的端口；自检评审实现为 `createRubricReviewer`，设计文档任务评审实现为 `createTaskRubricReviewer`，两者共享结果结构但不共享提示词语义 |
 | `VerificationStrategy` | `src/shared/ports.ts` | 客观验证端口，仅预留；v1 不实现 |
 | `AiUseCase` | `src/shared/ports.ts` | AI 用例的描述契约：ID、版本、输入/输出 schema |
@@ -50,14 +50,14 @@
 | `GenerationLock` | `src/server/services/generation-lock.ts` | 进程内按课程互斥锁；生成、删除和大纲编辑共享它 |
 | `ContextBuilder` | `src/server/ai/context-builder.ts` | 追问上下文和最近对话预算裁剪；当前讲解不参与历史预算 |
 | `toClientLearningEvent` / `toClientLearningEvents` | `src/server/projection.ts` | 把服务端事件投影为客户端安全活动；支持为扩展事件注入 projector |
-| `renderCourseMarkdown` | `src/server/export-markdown.ts` | 从课程和客户端可见事件生成五单元 Markdown 导出，包含最近一次保存的关键词表、每个单元的设计文档任务记录和已生成的示例；不含自检或任务的参考要点 |
+| `renderCourseMarkdown` | `src/server/export-markdown.ts` | 从课程和客户端可见事件生成五单元 Markdown 导出，包含最近一次保存的关键词表、每个单元的设计文档任务记录、自检尝试的 AI 参考作答和已生成的示例；不输出自检或任务的参考要点字段 |
 | `renderLearningHistoryHtml` | `src/server/learning-history.ts` | 为详情响应的 `rendered` 映射生成讲解、追问、微课和示例安全 HTML；与 SSE `done.html` 共用渲染器 |
 | `ApiClient` | `src/web/api/client.ts` | 浏览器端 JSON 客户端；响应由共享 Zod schema 校验，错误统一为 `ApiClientError` |
 | `streamSse` | `src/web/api/sse.ts` | 前端基础 SSE 客户端；按事件名校验 `delta`/`done`/`error`，支持跨块解析和取消 |
 | `useTutorStream` | `src/web/features/learning/useTutorStream.ts` | 学习页局部流式状态、取消和错误恢复；不进入全局 store |
 | `MarkdownContent` | `src/web/components/MarkdownContent.tsx` | 前端唯一使用 `dangerouslySetInnerHTML` 的组件；只接收服务端清洗后的 HTML |
 | `self-check hooks` | `src/web/features/learning/check-hooks.ts` | 自检生成、作答和跳过请求后的查询缓存同步；不使用隐藏参考要点 |
-| `SelfCheckPanel` | `src/web/features/learning/SelfCheckPanel.tsx` | 自检状态、题目/评分标准、作答、跳过、反馈和重试；只展示公开问题和 AI 反馈 |
+| `SelfCheckPanel` | `src/web/features/learning/SelfCheckPanel.tsx` | 自检状态、题目/评分标准、作答、跳过、反馈和重试；只展示公开问题、AI 反馈和作答后随反馈返回的 AI 参考作答 |
 
 P4–P16 已经实现模型调用、提示词注册、AI 用例注册、课程 API、大纲、讲解、追问、自检、进度、导出、前端首页、前端大纲确认、学习页、自检界面、扩展契约测试、提示词评测和最终交付加固；后续已实现设计文档任务及其评审、修订重提、任务历史提交、示例学习、自检和任务来源的针对性微课和提示词控制，客观验证仍不提供生产入口。
 
@@ -116,7 +116,15 @@ P14 的 `test.activity` 是扩展路径的参考：
 - 保存的事件应包含审阅对象、提交、评审结果和元数据；取消、失败或不合法评审不保存。
 - 评审响应标记为 `assessment: "feedback"`，UI 和文档明确它是 AI 按标准的反馈，不是客观验证。
 - 任务评审使用独立的 `task.review` 提示词和 `taskReviewer` 实例，事件为 `task.attempt`，不要复用自检事件来伪装任务评审；两者共享 `RubricReviewer` 端口和 `ReviewResult` 结构。
-- 参考要点始终只在服务端定义和评审输入中出现；客户端 DTO 使用严格 schema 并经过投影。
+- 参考要点始终只在服务端定义和评审输入中出现；客户端 DTO 使用严格 schema 并经过投影。作答前不得下发参考要点；如果评审结果包含参考作答，它只能随提交后的 `check.attempt` 事件返回，并标注为 AI 生成。
+
+## 自检评审参考作答（已实现）
+
+1. **契约**：`ReviewResult` 的 `referenceAnswer` 是可选字段，用于兼容旧事件；`checkReviewResultSchema` 要求新自检评审必须包含非空参考作答（最多 8,000 字符）。参考作答放在现有 `check.attempt.data.review` 中，不新增事件类型，也不改变尝试、进度或完成状态。
+2. **提示词与输入**：`check.review@3` 在同一次评审调用中输出参考作答；输入仍是 `question`、`criteria`、`referencePoints` 和 `submission`，不额外发送单元讲解。提示词要求参考作答独立于学习者答案、覆盖全部标准、不编造事实、不声称唯一正确答案或客观验证。
+3. **服务与接口**：`CheckService.attempt` 的流程不变；评审输出缺少参考作答时按 `invalid_response` 处理，不保存尝试。接口和响应结构不变，参考作答只随 `check.attempt` 事件在作答后返回。
+4. **前端与导出**：`SelfCheckPanel` 在反馈后展示参考作答区块，并标注它是 AI 生成的参考内容；旧事件没有该字段时不显示。Markdown 导出在对应自检尝试下输出参考作答，不输出 `referencePoints` 字段。
+5. **边界**：作答前仍由 `CheckQuestion` 和客户端 schema 拒绝 `referencePoints`；作答后参考作答可能重述这些知识点。`docs/security.md`、`docs/privacy.md` 和测试共同保证这一边界。
 
 ## 示例学习（已实现）
 
@@ -147,7 +155,7 @@ P14 的 `test.activity` 是扩展路径的参考：
 2. **有效版本**：当前 revision 与当前基础文件集合并；缺少的新默认文件用默认内容补齐，不再存在的旧文件忽略。保存/回滚后生成元数据使用基础版本或 `<version>-custom-<12 位哈希>` 作为 `promptVersion`，不改变 `GenerationMeta` 结构。
 3. **服务与接口**：`PromptSettingsService` 提供活动目录中的提示词列表、详情、保存、恢复默认和回滚；`GET /api/prompts`、`GET/PUT/DELETE /api/prompts/:id/:version`、`POST /api/prompts/:id/:version/rollback`。未知或非活动版本返回 `prompt_not_found`，文件集不匹配返回 `prompt_file_set_mismatch`，未知历史版本返回 `prompt_revision_not_found`，写入失败返回 `prompt_settings_write_failed`。
 4. **运行时**：`TutorAI` 和 `RubricReviewer` 在创建时校验提示词，在每次新生成开始时重新读取当前生效内容并构造元数据；保存或回滚后不需要重启服务或重建运行时，进行中的生成继续使用开始时载入的内容。评测运行时仍使用基础注册表，不读取界面覆盖。
-5. **前端**：顶部导航进入 `/prompts` 列表页，编辑页为 `/prompts/:id/:version`；支持按文件编辑、保存、恢复默认、历史内容预览和回滚，修改只影响之后的新生成。活动目录之外的提示词（包括 `check.review@1`）不展示、不可编辑。
+5. **前端**：顶部导航进入 `/prompts` 列表页，编辑页为 `/prompts/:id/:version`；支持按文件编辑、保存、恢复默认、历史内容预览和回滚，修改只影响之后的新生成。活动目录之外的提示词（包括 `check.review@1`、`check.review@2`）不展示、不可编辑。
 6. **安全**：覆盖只改变系统指令文本，不改变输入作为独立 JSON 用户消息的方式，也不能绕过输出结构校验、评分标准匹配、Markdown 清洗和参考要点边界；只接受活动目录中的提示词和现有文件名，单文件最多 8,000 字符、合计最多 12,000 字符。提示词内容和历史属于本机数据，不进入日志、报告或课程导出。
 
 ## 岗位学习计划（已实现）

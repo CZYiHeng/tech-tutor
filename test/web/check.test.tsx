@@ -60,6 +60,8 @@ const SECOND_REVIEW: ReviewResult = {
   ],
   feedback: "第二次回答完整说明了两个要点。",
   nextStep: "可以把这个例子应用到自己的项目里。",
+  referenceAnswer:
+    "这个单元的核心问题可以用一句话概括，关键机制则要结合具体步骤和适用条件来说明。",
 };
 
 function deferred<T>() {
@@ -332,6 +334,7 @@ describe("self-check panel", () => {
     expect(screen.getByText("说明了关键机制")).toBeInTheDocument();
     expect(screen.getByText("待回答")).toBeInTheDocument();
     expect(screen.getByText("自检：待回答")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "参考作答" })).not.toBeInTheDocument();
     expect(screen.queryByText(/referencePoints/)).not.toBeInTheDocument();
 
     const firstAnswer = "它让消费可以并行，同时保留分区内顺序。";
@@ -379,6 +382,19 @@ describe("self-check panel", () => {
     expect(
       screen.getAllByText("AI 按评分标准给出的反馈，不是客观验证。").length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("region", { name: "参考作答" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "先说明这个单元要解决的核心问题，再用具体步骤解释关键机制，最后说明适用条件和边界。",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "AI 根据题目、评分标准和参考要点生成，不是唯一正确答案，也不是客观验证。",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("自检：已尝试（1 次）")).toBeInTheDocument();
     expect(harness.attemptBodies[0]).toEqual({
       submission: { type: "text", content: firstAnswer },
@@ -493,6 +509,9 @@ describe("self-check panel", () => {
     expect(screen.getByText("这是旧版本生成的反馈。")).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "针对性学习计划" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "参考作答" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /延伸学习|补强学习/ }),

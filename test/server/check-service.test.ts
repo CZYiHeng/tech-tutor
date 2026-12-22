@@ -285,10 +285,13 @@ describe("CheckService.attempt", () => {
           type: "text",
           content: "旧办法无法削峰，Kafka 的日志持久化缓解了问题。",
         },
+        review: {
+          referenceAnswer: expect.any(String),
+        },
       },
       meta: REVIEW_META,
     });
-    expect(JSON.stringify(result.event)).not.toContain("异步解耦");
+    expect(JSON.stringify(result.event)).not.toContain("referencePoints");
     expect(reviewer.reviewCalls[0]?.input).toMatchObject({
       criteria: DRAFT.criteria,
       referencePoints: DRAFT.referencePoints,

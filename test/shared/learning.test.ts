@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkDefinitionSchema,
   checkQuestionSchema,
+  checkReviewResultSchema,
   clientLearningEventSchema,
   focusLessonRequestSchema,
   learningEventSchema,
@@ -104,6 +105,41 @@ describe("learning contracts", () => {
           ...criterion,
           learningPlan: "   ",
         })),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("keeps reference answers optional for old reviews but requires them for new self-check reviews", () => {
+    expect(reviewResultSchema.safeParse(review).success).toBe(true);
+    expect(reviewResultSchema.safeParse(review).data).not.toHaveProperty(
+      "referenceAnswer",
+    );
+
+    const planned = {
+      ...review,
+      criteria: review.criteria.map((criterion) => ({
+        ...criterion,
+        learningPlan: "把这条结论迁移到一个新的场景，并说明前提是否仍然成立。",
+      })),
+    };
+    expect(reviewResultWithPlanSchema.safeParse(planned).success).toBe(true);
+    expect(checkReviewResultSchema.safeParse(planned).success).toBe(false);
+
+    const withAnswer = {
+      ...planned,
+      referenceAnswer: "一份完整的参考作答，按评分标准逐条说明结论、原因和边界。",
+    };
+    expect(checkReviewResultSchema.safeParse(withAnswer).success).toBe(true);
+    expect(
+      checkReviewResultSchema.safeParse({
+        ...withAnswer,
+        referenceAnswer: "   ",
+      }).success,
+    ).toBe(false);
+    expect(
+      checkReviewResultSchema.safeParse({
+        ...withAnswer,
+        referenceAnswer: "字".repeat(8001),
       }).success,
     ).toBe(false);
   });

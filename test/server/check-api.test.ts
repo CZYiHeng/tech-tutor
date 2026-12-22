@@ -177,6 +177,7 @@ describe("check API", () => {
       criteria: DRAFT.criteria,
     });
     expect(response.text).not.toContain("referencePoints");
+    expect(response.text).not.toContain("referenceAnswer");
     expect(response.text).not.toContain("异步解耦");
     expect(response.text).not.toContain("日志持久化");
 
@@ -187,6 +188,7 @@ describe("check API", () => {
       true,
     );
     expect(detailResponse.text).not.toContain("referencePoints");
+    expect(detailResponse.text).not.toContain("referenceAnswer");
     expect(detailResponse.text).not.toContain("异步解耦");
 
     const rawEvents = (await store.readEvents(COURSE_ID)).events;
@@ -224,12 +226,17 @@ describe("check API", () => {
       type: "check.attempt",
       data: {
         checkId: check.checkId,
-        review: { criteria: expect.any(Array) },
+        review: {
+          criteria: expect.any(Array),
+          referenceAnswer: expect.any(String),
+        },
       },
       meta: REVIEW_META,
     });
     expect(first.text).not.toContain("referencePoints");
-    expect(first.text).not.toContain("异步解耦");
+    expect(first.text).toContain(
+      "一份完整的参考作答会直接说明题目要求的关键点",
+    );
     expect(reviewer.reviewCalls[0]?.input).toMatchObject({
       criteria: DRAFT.criteria,
       referencePoints: DRAFT.referencePoints,
@@ -249,6 +256,20 @@ describe("check API", () => {
       (event) => event.type === "check.attempt",
     );
     expect(attempts).toHaveLength(2);
+
+    const detailResponse = await request(app).get(`/api/courses/${COURSE_ID}`);
+    expect(detailResponse.status).toBe(200);
+    const detail = courseDetailResponseSchema.parse(detailResponse.body);
+    const detailAttempt = detail.activities.find(
+      (event) => event.type === "check.attempt",
+    );
+    if (!detailAttempt || detailAttempt.type !== "check.attempt") {
+      throw new Error("stored attempt missing from course detail");
+    }
+    expect(detailAttempt.data.review.referenceAnswer).toEqual(
+      expect.any(String),
+    );
+    expect(detailResponse.text).not.toContain("referencePoints");
   });
 
   it("refuses a review whose criteria were altered by the model and saves nothing", async () => {

@@ -35,6 +35,12 @@ export const reviewLearningPlanSchema = z
   .min(1, "学习计划不能为空")
   .max(1000, "学习计划过长");
 
+export const reviewReferenceAnswerSchema = z
+  .string()
+  .trim()
+  .min(1, "参考作答不能为空")
+  .max(8000, "参考作答过长");
+
 export const reviewCriterionSchema = z.object({
   criterion: z.string().trim().min(1).max(300),
   result: reviewCriterionResultSchema,
@@ -49,6 +55,8 @@ export const reviewResultSchema = z.object({
   criteria: z.array(reviewCriterionSchema).min(1).max(12),
   feedback: z.string().trim().min(1).max(8000),
   nextStep: z.string().trim().min(1).max(2000),
+  // 旧版本的评审事件可能没有参考作答；新的自检评审使用下面的 required 版本。
+  referenceAnswer: reviewReferenceAnswerSchema.optional(),
 });
 
 export const reviewCriterionWithPlanSchema = reviewCriterionSchema.extend({
@@ -57,6 +65,14 @@ export const reviewCriterionWithPlanSchema = reviewCriterionSchema.extend({
 
 export const reviewResultWithPlanSchema = reviewResultSchema.extend({
   criteria: z.array(reviewCriterionWithPlanSchema).min(1).max(12),
+});
+
+/**
+ * 自检评审的新输出：逐条学习计划和一份完整的 AI 参考作答都必须存在。
+ * 参考作答只在用户提交答案后随评审返回，作答前仍不暴露任何参考要点。
+ */
+export const checkReviewResultSchema = reviewResultWithPlanSchema.extend({
+  referenceAnswer: reviewReferenceAnswerSchema,
 });
 
 export const focusLessonModeSchema = z.enum(["reinforce", "extend"]);
@@ -103,6 +119,7 @@ export type ReviewCriterionWithPlan = z.infer<
   typeof reviewCriterionWithPlanSchema
 >;
 export type ReviewResultWithPlan = z.infer<typeof reviewResultWithPlanSchema>;
+export type CheckReviewResult = z.infer<typeof checkReviewResultSchema>;
 export type FocusLessonMode = z.infer<typeof focusLessonModeSchema>;
 export type FocusLessonRequest = z.infer<typeof focusLessonRequestSchema>;
 export type CheckQuestion = z.infer<typeof checkQuestionSchema>;
